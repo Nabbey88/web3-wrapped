@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "web3-wrapped"
+version = "0.0.1"
+description = "AI Agent that gives crypto users details about their on-chain activity and proposes actions to them for profitability."
+authors = ["Tomisin Jenrola <info@swarmzero.ai>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+# python = "^3.11"
+python = ">=3.11,<3.13"
+swarmzero = { git = "https://github.com/swarmzero/swarmzero.git", branch = "main" }
+python-dotenv = "^1.0.0"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
