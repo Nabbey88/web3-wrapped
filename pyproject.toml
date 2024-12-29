@@ -10,6 +10,8 @@ readme = "README.md"
 python = ">=3.11,<3.13"
 swarmzero = { git = "https://github.com/swarmzero/swarmzero.git", branch = "main" }
 python-dotenv = "^1.0.0"
+openai = "^1.58.1"
+fal-client = "^0.5.6"
 
 
 [build-system]

@@ -489,13 +489,13 @@ crt = ["awscrt (==0.22.0)"]
 
 [[package]]
 name = "botocore-stubs"
-version = "1.35.88"
+version = "1.35.90"
 description = "Type annotations and code completion for botocore"
 optional = false
 python-versions = ">=3.8"
 files = [
-    {file = "botocore_stubs-1.35.88-py3-none-any.whl", hash = "sha256:7851e5bdfd0baf63bd85a2c4a1edaae3136df98dd0af0a1287fbd938a60590dd"},
-    {file = "botocore_stubs-1.35.88.tar.gz", hash = "sha256:d24619e6b780d3ceec8f02a5c436f74886abf9dd295d610d84b38c52340aa77a"},
+    {file = "botocore_stubs-1.35.90-py3-none-any.whl", hash = "sha256:f7fd78d84f49d28692662b9bdeb4c92f1bf8a5707d0c28c8544399005b02823b"},
+    {file = "botocore_stubs-1.35.90.tar.gz", hash = "sha256:c6b294cae436eaaf87dcb717e4348c250ea1fc170336579da114b693663d8e42"},
 ]
 
 [package.dependencies]
@@ -1001,6 +1001,26 @@ files = [
 
 [package.extras]
 tests = ["pytest"]
+
+[[package]]
+name = "fal-client"
+version = "0.5.6"
+description = "Python client for fal.ai"
+optional = false
+python-versions = ">=3.8"
+files = [
+    {file = "fal_client-0.5.6-py3-none-any.whl", hash = "sha256:631fd857a3c44753ee46a2eea1e7276471453aca58faac9c3702f744c7c84050"},
+    {file = "fal_client-0.5.6.tar.gz", hash = "sha256:d3afc4b6250023d0ee8437ec504558231d3b106d7aabc12cda8c39883faddecb"},
+]
+
+[package.dependencies]
+httpx = ">=0.21.0,<1"
+httpx-sse = ">=0.4.0,<0.5"
+
+[package.extras]
+dev = ["fal-client[docs,test]"]
+docs = ["sphinx", "sphinx-autodoc-typehints", "sphinx-rtd-theme"]
+test = ["pillow", "pytest", "pytest-asyncio"]
 
 [[package]]
 name = "fastapi"
@@ -1634,6 +1654,17 @@ cli = ["click (==8.*)", "pygments (==2.*)", "rich (>=10,<14)"]
 http2 = ["h2 (>=3,<5)"]
 socks = ["socksio (==1.*)"]
 zstd = ["zstandard (>=0.18.0)"]
+
+[[package]]
+name = "httpx-sse"
+version = "0.4.0"
+description = "Consume Server-Sent Event (SSE) messages with HTTPX."
+optional = false
+python-versions = ">=3.8"
+files = [
+    {file = "httpx-sse-0.4.0.tar.gz", hash = "sha256:1e81a3a3070ce322add1d3529ed42eb5f70817f45ed6ec915ab753f961139721"},
+    {file = "httpx_sse-0.4.0-py3-none-any.whl", hash = "sha256:f329af6eae57eaa2bdfd962b42524764af68075ea87370a2de920af5341e318f"},
+]
 
 [[package]]
 name = "huggingface-hub"
@@ -2304,13 +2335,13 @@ pinecone-client = ">=3.2.2,<6.0.0"
 
 [[package]]
 name = "llama-parse"
-version = "0.5.18"
+version = "0.5.19"
 description = "Parse files into RAG-Optimized formats."
 optional = false
 python-versions = "<4.0,>=3.9"
 files = [
-    {file = "llama_parse-0.5.18-py3-none-any.whl", hash = "sha256:b3432a94e2507bd37cd86a25911c3f8dc74ff4293fa8e1583a2b3677129793dc"},
-    {file = "llama_parse-0.5.18.tar.gz", hash = "sha256:5e8da9a3a02c79b609d378f32f6a29bca7c3f20b3fe1df6ccb8b4e775b656f42"},
+    {file = "llama_parse-0.5.19-py3-none-any.whl", hash = "sha256:715cc895d183531b4299359d4f4004089b2e522f5f137f316084e7aa04035b62"},
+    {file = "llama_parse-0.5.19.tar.gz", hash = "sha256:db69da70e199a2664705eb983a70fa92b7cee19dd6cff175af7692a0b8a4dd53"},
 ]
 
 [package.dependencies]
@@ -4735,7 +4766,7 @@ web3 = []
 type = "git"
 url = "https://github.com/swarmzero/swarmzero.git"
 reference = "main"
-resolved_reference = "d4b064b1d4b79c5b6aa4dd9b121d2f2cd90ab8e1"
+resolved_reference = "a0734009c5d8294f57484b15105f1560e60cd73a"
 
 [[package]]
 name = "sympy"
@@ -5095,13 +5126,13 @@ files = [
 
 [[package]]
 name = "types-boto3"
-version = "1.35.88"
-description = "Type annotations for boto3 1.35.88 generated with mypy-boto3-builder 8.7.0"
+version = "1.35.90"
+description = "Type annotations for boto3 1.35.90 generated with mypy-boto3-builder 8.7.0"
 optional = false
 python-versions = ">=3.8"
 files = [
-    {file = "types_boto3-1.35.88-py3-none-any.whl", hash = "sha256:c46e02dc99976eb85e1d9c26bb69c0d15e0b1c19f388432abe44d8763c99cd2f"},
-    {file = "types_boto3-1.35.88.tar.gz", hash = "sha256:5f869f935b7f04899e425c2fedb152c8d6501b30102a10173830db0a66c9ba10"},
+    {file = "types_boto3-1.35.90-py3-none-any.whl", hash = "sha256:2956f52878bffce1f4036bd00e0ac32634b09a40849c2443f28d3e58fff8ed34"},
+    {file = "types_boto3-1.35.90.tar.gz", hash = "sha256:870d217d665caca69efcb372ae610cae9dbbfcc55c1c366685ee612e0237114f"},
 ]
 
 [package.dependencies]
@@ -5157,7 +5188,7 @@ bedrock-data-automation-runtime = ["types-boto3-bedrock-data-automation-runtime 
 bedrock-runtime = ["types-boto3-bedrock-runtime (>=1.35.0,<1.36.0)"]
 billing = ["types-boto3-billing (>=1.35.0,<1.36.0)"]
 billingconductor = ["types-boto3-billingconductor (>=1.35.0,<1.36.0)"]
-boto3 = ["boto3 (==1.35.88)"]
+boto3 = ["boto3 (==1.35.90)"]
 braket = ["types-boto3-braket (>=1.35.0,<1.36.0)"]
 budgets = ["types-boto3-budgets (>=1.35.0,<1.36.0)"]
 ce = ["types-boto3-ce (>=1.35.0,<1.36.0)"]
@@ -6155,4 +6186,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.0"
 python-versions = ">=3.11,<3.13"
-content-hash = "f7bde2a20dacb3086987ed3e59eb34a02b14c7e7ee31eb7175441eec0058e2bd"
+content-hash = "6cfad1cbd79ce57d17c860f172b49e4714a1612602cbb615546ed0113ed28eb9"
