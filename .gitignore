@@ -8,3 +8,4 @@ swarmzero-data
 *.db
 *.log
 *.log.*
+node_modules

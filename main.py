@@ -1,6 +1,5 @@
 import logging
 import os
-import pprint
 
 from dotenv import load_dotenv
 
@@ -26,18 +25,27 @@ if __name__ == "__main__":
     try:
         logger.info("Starting wallet analysis...")
         analyzer = WalletAnalyzer()
-        address = "0x95222290DD7278Aa3Ddd389Cc1E1d165CC4BAfe5"
+        address = "0xcB1C1FdE09f811B294172696404e88E658659905"
 
         logger.info(f"Analyzing wallet: {address}")
         resp = analyzer.analyze(address)
 
         logger.info("\n=== Analysis Results ===")
         logger.info(f"Persona: {resp['persona']}")
-        logger.info(f"Activity Level: {resp['scores']['activity_level']:.2f}")
-        logger.info(f"Risk Appetite: {resp['scores']['risk_appetite']:.2f}")
-        logger.info(f"Protocol Usage: {resp['scores']['protocol_usage']:.2f}")
-        logger.info("=== Full Response ===")
-        pprint.pprint(resp)
+        logger.info(f"Description: {resp['description']}")
+        logger.info("\nScores:")
+        for key, value in resp["scores"].items():
+            logger.info(f"  {key}: {value:.2f}")
+        logger.info("\nMetrics:")
+        for category, metrics in resp["metrics"].items():
+            logger.info(f"\n  {category.replace('_', ' ').title()}:")
+            if isinstance(metrics, dict):
+                for k, v in metrics.items():
+                    logger.info(f"    {k}: {v}")
+            elif isinstance(metrics, list):
+                logger.info(f"    {metrics}")
+            else:
+                logger.info(f"    {metrics}")
 
     except Exception as e:
         logger.error(f"Error during analysis: {str(e)}")
