@@ -14,8 +14,8 @@ Web3 Wrapped is an AI-powered analytics tool that provides personalized insights
 - **Trading Behavior Assessment**: Examines trade performance and decision patterns
 - **PnL Tracking**: Tracks best/worst trades and overall profitability across chains
 - **Token Categorization**: Uses CoinGecko categories for deeper token analysis
-- **Shareable Results**: Formatted for easy sharing on social media
-- **Twitter Bot Mode**: Can run as a Twitter bot that responds to mentions with wallet analyses
+- **Shareable Results**: Text-based analysis formatted for Twitter (under 280 characters)
+- **Twitter Bot Mode**: Responds to mentions with wallet analyses (Basic tier compatible)
 
 ## Usage Modes
 
@@ -101,11 +101,36 @@ poetry install
 4. Set your bot's username in `TWITTER_BOT_USERNAME`
 5. Ensure your app has "Read and Write" permissions
 
-The bot will:
-- Monitor mentions of its username
-- Extract wallet addresses from tweets
-- Reply with a Web3 Wrapped analysis
-- Handle rate limits automatically
+### Twitter Bot Operation
+The bot operates in polling mode by default, compatible with Twitter's Basic (free) tier:
+
+- **Polling Interval**: Checks for new mentions every ~15-18 seconds (adjusted for rate limits)
+- **Rate Limits**: Respects Twitter's Basic tier limits (60 requests per 15 minutes)
+- **Mention Processing**:
+  - Monitors mentions of its username
+  - Extracts Base (EVM) or Solana wallet addresses from tweets
+  - Generates and posts Web3 Wrapped analysis as a reply
+  - Skips mentions older than its start time
+  - Avoids processing its own tweets
+- **Error Handling**:
+  - Automatically handles rate limits with appropriate waiting periods
+  - Provides user-friendly error messages for common issues
+  - Retries after temporary failures
+  - Logs detailed error information for debugging
+
+### Response Format
+- Text-only replies (280 characters max)
+- Includes key insights about wallet activity
+- Automatically formats analysis for Twitter's character limit
+
+### Optional Pro Tier Features
+If you have Twitter API Pro tier access, you can enable streaming mode:
+1. Set `TWITTER_ENABLE_STREAMING=true` in your `.env`
+2. Add Pro tier credentials:
+   - Client ID
+   - Client Secret
+
+The bot will automatically fall back to polling mode if streaming is unavailable.
 
 ## Development
 

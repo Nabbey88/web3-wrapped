@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import logging
 import os
 import re
@@ -9,7 +10,6 @@ from urllib.parse import urlparse
 
 import requests
 import tweepy
-from dotenv import load_dotenv
 from swarmzero import Swarm
 
 logger = logging.getLogger(__name__)
@@ -30,55 +30,92 @@ class ConfigurationError(TwitterBotError):
 class Web3WrappedTwitterBot:
     def __init__(self, swarm: Swarm):
         logger.info("Initializing Web3 Wrapped Twitter bot...")
-        load_dotenv()
 
         # Set bot start time
         self.start_time = time.time()
         logger.info(f"Bot start time set to: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.start_time))}")
 
-        # Twitter API credentials
-        self.api_key = os.getenv("TWITTER_API_KEY")
-        self.api_secret = os.getenv("TWITTER_API_SECRET")
-        self.access_token = os.getenv("TWITTER_ACCESS_TOKEN")
-        self.access_token_secret = os.getenv("TWITTER_ACCESS_TOKEN_SECRET")
-        self.bearer_token = os.getenv("TWITTER_BEARER_TOKEN")
+        # Get Twitter API credentials from environment
+        # OAuth 1.0a credentials (required for all tiers)
+        self.api_key = os.environ.get("TWITTER_API_KEY")
+        self.api_secret = os.environ.get("TWITTER_API_SECRET")
+        self.access_token = os.environ.get("TWITTER_ACCESS_TOKEN")
+        self.access_token_secret = os.environ.get("TWITTER_ACCESS_TOKEN_SECRET")
 
-        # Validate credentials
+        # OAuth 2.0 credentials (required for Pro tier)
+        self.client_id = os.environ.get("TWITTER_CLIENT_ID")
+        self.client_secret = os.environ.get("TWITTER_CLIENT_SECRET")
+        self.bearer_token = os.environ.get("TWITTER_BEARER_TOKEN")
+
+        # Validate required OAuth 1.0a credentials
         missing_creds = []
         for cred_name, cred_value in [
             ("TWITTER_API_KEY", self.api_key),
             ("TWITTER_API_SECRET", self.api_secret),
             ("TWITTER_ACCESS_TOKEN", self.access_token),
             ("TWITTER_ACCESS_TOKEN_SECRET", self.access_token_secret),
-            ("TWITTER_BEARER_TOKEN", self.bearer_token),
+            ("TWITTER_BEARER_TOKEN", self.bearer_token),  # Bearer token is required for v2 endpoints
         ]:
             if not cred_value:
                 missing_creds.append(cred_name)
 
         if missing_creds:
-            raise ConfigurationError(f"Missing Twitter API credentials: {', '.join(missing_creds)}")
+            raise ConfigurationError(f"Missing required credentials: {', '.join(missing_creds)}")
+
+        # Check for Pro tier credentials if streaming is enabled
+        if os.environ.get("TWITTER_ENABLE_STREAMING", "false").lower() == "true":
+            missing_pro_creds = []
+            for cred_name, cred_value in [
+                ("TWITTER_CLIENT_ID", self.client_id),
+                ("TWITTER_CLIENT_SECRET", self.client_secret),
+            ]:
+                if not cred_value:
+                    missing_pro_creds.append(cred_name)
+
+            if missing_pro_creds:
+                logger.warning(
+                    f"Missing Pro tier credentials: {', '.join(missing_pro_creds)}. "
+                    "Streaming mode will not be available."
+                )
 
         try:
-            # Initialize v2 client for most operations
+            # Debug log credentials (masked)
+            logger.debug("Credentials check:")
+            logger.debug(f"API Key: {self.api_key[:4]}...{self.api_key[-4:]}")
+            logger.debug(f"API Secret: {self.api_secret[:4]}...{self.api_secret[-4:]}")
+            logger.debug(f"Access Token: {self.access_token[:4]}...{self.access_token[-4:]}")
+            logger.debug(f"Access Token Secret: {self.access_token_secret[:4]}...{self.access_token_secret[-4:]}")
+
+            # Initialize v2 client with OAuth 1.0a auth and bearer token
             self.client = tweepy.Client(
-                bearer_token=self.bearer_token,
                 consumer_key=self.api_key,
                 consumer_secret=self.api_secret,
                 access_token=self.access_token,
                 access_token_secret=self.access_token_secret,
+                bearer_token=self.bearer_token,  # Add bearer token for search endpoints
+                return_type=dict,  # Ensure we get raw response data
             )
+            logger.info("Twitter v2 API client initialized successfully")
 
-            # Initialize v1.1 API just for media uploads
-            auth = tweepy.OAuthHandler(self.api_key, self.api_secret)
-            auth.set_access_token(self.access_token, self.access_token_secret)
-            self.api = tweepy.API(auth)
+            # Test the client with a get_me request
+            try:
+                me = self.client.get_me()
+                self.my_id = me["data"]["id"]
+                logger.info(f"Bot user ID: {self.my_id}")
 
-            logger.info("Twitter API clients initialized successfully")
+                # Check access level from response headers
+                if hasattr(me, "_headers"):
+                    access_level = me._headers.get("x-access-level", "unknown")
+                    logger.info(f"App access level: {access_level}")
+                    if "write" not in access_level:
+                        logger.warning(
+                            "App does not have write access. "
+                            "Please check your app permissions in the Twitter Developer Portal."
+                        )
 
-            # Get and store our own user ID
-            me = self.client.get_me()
-            self.my_id = me.data.id
-            logger.info(f"Bot user ID: {self.my_id}")
+            except Exception as e:
+                logger.error(f"Failed to get user info: {str(e)}", exc_info=True)
+                raise ConfigurationError("Failed to verify Twitter credentials")
 
         except Exception as e:
             logger.error("Failed to initialize Twitter API clients", exc_info=True)
@@ -145,7 +182,13 @@ class Web3WrappedTwitterBot:
     async def process_mention(self, tweet):
         """Process a mention and generate a Web3 Wrapped response."""
         # Skip tweets from before bot start
-        tweet_time = tweet.created_at.timestamp() if hasattr(tweet, "created_at") else 0
+        try:
+            # Parse created_at string to timestamp
+            created_at = datetime.datetime.fromisoformat(tweet.created_at.replace("Z", "+00:00"))
+            tweet_time = created_at.timestamp()
+        except (AttributeError, ValueError):
+            tweet_time = 0
+
         if tweet_time < self.start_time:
             logger.debug(f"Skipping tweet {tweet.id} from before bot start")
             return
@@ -156,15 +199,17 @@ class Web3WrappedTwitterBot:
             return
 
         logger.info(f"Processing mention from tweet ID: {tweet.id}")
+
         try:
             wallet_address = self.extract_wallet_address(tweet.text)
             if not wallet_address:
                 logger.info("No wallet address found in tweet")
                 logger.info("Making API request (create_tweet - no wallet)")
-                self.client.create_tweet(
+                response = self.client.create_tweet(
                     text="Please include a valid Base or Solana wallet address in your request! 🦊",
                     in_reply_to_tweet_id=tweet.id,
                 )
+                logger.info(f"Posted tweet: {response['data']['id']}")
                 return
 
             logger.info(f"Analyzing wallet: {wallet_address}")
@@ -178,11 +223,15 @@ class Web3WrappedTwitterBot:
             # Take first 280 characters only
             response_text = analysis[:280]
             logger.info("Making API request (create_tweet - analysis response)")
-            response = self.client.create_tweet(
-                text=response_text,
-                in_reply_to_tweet_id=tweet.id,
-            )
-            logger.info(f"Posted tweet: {response.data['id']}")
+            try:
+                response = self.client.create_tweet(
+                    text=response_text,
+                    in_reply_to_tweet_id=tweet.id,
+                )
+                logger.info(f"Posted tweet: {response['data']['id']}")
+            except Exception as e:
+                logger.error(f"Detailed error creating tweet: {str(e)}", exc_info=True)
+                raise
 
         except tweepy.TweepyException as e:
             logger.error(f"Twitter API error: {str(e)}", exc_info=True)
@@ -215,18 +264,20 @@ class Web3WrappedTwitterBot:
                 raise ConfigurationError("Missing TWITTER_BOT_USERNAME in .env file")
             logger.info(f"Bot username: @{bot_username}")
 
-            # Temporarily disabled streaming mode - requires Elevated access
-            # try:
-            #     logger.info("Attempting to start in streaming mode...")
-            #     await self._start_streaming(bot_username)
-            # except tweepy.errors.Forbidden as e:
-            #     logger.warning(f"Streaming mode not available: {str(e)}")
-            #     logger.info("Falling back to polling mode...")
-            #     await self._start_polling(bot_username)
+            # Check if streaming mode is enabled (requires Pro tier)
+            enable_streaming = os.getenv("TWITTER_ENABLE_STREAMING", "false").lower() == "true"
 
-            # Using polling mode only for now
-            logger.info("Starting in polling mode...")
-            await self._start_polling(bot_username)
+            if enable_streaming:
+                try:
+                    logger.info("Streaming mode enabled, attempting to start streaming...")
+                    await self._start_streaming(bot_username)
+                except tweepy.errors.Forbidden as e:
+                    logger.warning(f"Streaming mode failed (requires Pro tier): {str(e)}")
+                    logger.info("Falling back to polling mode...")
+                    await self._start_polling(bot_username)
+            else:
+                logger.info("Streaming mode disabled, using polling mode...")
+                await self._start_polling(bot_username)
 
         except Exception as e:
             logger.error(f"Failed to start bot: {str(e)}", exc_info=True)
@@ -262,42 +313,50 @@ class Web3WrappedTwitterBot:
         stream.filter()
 
     async def _start_polling(self, bot_username: str):
-        """Start the bot in polling mode (works with free tier access)."""
+        """Start the bot in polling mode (works with free/basic tier access)."""
         logger.info("Starting polling for mentions...")
         processed_tweets = set()
-        POLLING_INTERVAL = 900  # Free tier allows only 1 search request per 15 minutes
+
+        # Rate limit constants (requests per 15 minutes)
+        SEARCH_TWEETS_LIMIT = 60  # Basic tier limit for /2/tweets/search/recent
+        FIFTEEN_MINUTES = 900  # in seconds
+
+        # Calculate safe polling interval based on search endpoint limit
+        requests_per_window = SEARCH_TWEETS_LIMIT
+
+        # Calculate interval with 20% safety buffer
+        POLLING_INTERVAL = int((FIFTEEN_MINUTES / requests_per_window) * 1.2)
+        logger.info(f"Setting polling interval to {POLLING_INTERVAL} seconds based on rate limits")
 
         while True:
             try:
                 logger.debug("Checking for new mentions...")
                 # Use v2 search endpoint to find mentions
-                query = f"@{bot_username} -is:retweet"
+                query = f"@{bot_username}"  # Simplified query to catch all mentions
                 logger.info("Making API request (search_recent_tweets)")
                 mentions = self.client.search_recent_tweets(
                     query=query,
-                    tweet_fields=["created_at", "text", "author_id"],
-                    expansions=["author_id"],
-                    max_results=10,  # Limit results to reduce processing load
+                    tweet_fields=["created_at", "text", "author_id", "conversation_id"],
+                    expansions=["author_id", "referenced_tweets.id"],
+                    max_results=10,  # Minimum allowed value
+                    start_time=datetime.datetime.fromtimestamp(self.start_time).isoformat() + "Z",
                 )
 
-                if mentions and mentions.data:
-                    logger.info(f"Found {len(mentions.data)} mentions")
+                if mentions.get("data"):
+                    logger.info(f"Found {len(mentions['data'])} mentions")
                     # Process mentions in reverse order (oldest first)
-                    for tweet in sorted(mentions.data, key=lambda t: t.created_at):
-                        logger.debug(
-                            f"Tweet {tweet.id}: "
-                            f"created_at={tweet.created_at}, "
-                            f"author={tweet.author_id}, "
-                            f"text={tweet.text}"
-                        )
-                        if tweet.id not in processed_tweets:
-                            logger.info(f"Processing new mention: {tweet.id}")
-                            processed_tweets.add(tweet.id)
-                            if tweet.author_id != self.my_id:
+                    for tweet_data in sorted(mentions["data"], key=lambda t: t["created_at"]):
+                        tweet_id = tweet_data["id"]
+                        if tweet_id not in processed_tweets:
+                            logger.info(f"Processing new mention: {tweet_id}")
+                            logger.debug(f"Tweet text: {tweet_data['text']}")
+                            processed_tweets.add(tweet_id)
+                            if tweet_data["author_id"] != self.my_id:
+                                # Convert dict to object for compatibility with process_mention
+                                tweet = type("Tweet", (), tweet_data)
                                 await self.process_mention(tweet)
-                                # No need for delay between mentions since we're already limited by the 15-min interval
                         else:
-                            logger.debug(f"Skipping already processed tweet: {tweet.id}")
+                            logger.debug(f"Skipping already processed tweet: {tweet_id}")
                 else:
                     logger.debug("No mentions found in this poll")
 
@@ -306,14 +365,26 @@ class Web3WrappedTwitterBot:
                     logger.info("Clearing processed tweets cache")
                     processed_tweets.clear()
 
-                logger.info(
-                    f"Waiting {POLLING_INTERVAL} seconds (15 minutes) until next poll due to free tier rate limits..."
-                )
+                logger.debug(f"Waiting {POLLING_INTERVAL} seconds until next poll...")
                 await asyncio.sleep(POLLING_INTERVAL)
 
-            except tweepy.errors.TooManyRequests:
-                logger.warning("Rate limit reached, waiting 15 minutes before retry...")
-                await asyncio.sleep(900)  # Wait 15 minutes on rate limit
+            except tweepy.errors.TooManyRequests as e:
+                # Get reset time from headers if available
+                reset_time = None
+                if hasattr(e, "response") and e.response is not None:
+                    reset_time = e.response.headers.get("x-rate-limit-reset")
+
+                if reset_time:
+                    wait_time = int(reset_time) - int(time.time())
+                    wait_time = max(wait_time, 0)  # Ensure non-negative
+                    minutes = wait_time // 60
+                    seconds = wait_time % 60
+                    logger.warning(f"Rate limit reached, waiting {minutes}m {seconds}s until reset...")
+                else:
+                    wait_time = FIFTEEN_MINUTES
+                    logger.warning("Rate limit reached, waiting 15 minutes before retry...")
+
+                await asyncio.sleep(wait_time)
                 continue
 
             except tweepy.errors.Forbidden:
