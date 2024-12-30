@@ -6,7 +6,7 @@ import sys
 from dotenv import load_dotenv
 
 from web3_wrapped.bots.twitter_bot import Web3WrappedTwitterBot
-from web3_wrapped.swarm import web3_wrapped_swarm
+from web3_wrapped.swarm import start_swarm_chat, web3_wrapped_swarm
 
 load_dotenv()
 
@@ -27,23 +27,7 @@ async def main():
         await bot.start()
     else:
         # Start interactive console mode
-        print(
-            "\n\nWelcome to the Web3 Wrapped Swarm!\nVisit https://SwarmZero.ai to learn more.\nType 'exit' to quit.\n"
-        )
-
-        while True:
-            prompt = input("\nWhich wallet would you like to analyze? (only Base and Solana supported) \n\n")
-            if prompt.lower() == "exit":
-                break
-            try:
-                logging.info(f"Wallet received: '{prompt}'")
-                response = await web3_wrapped_swarm.chat(prompt)
-                print("\nAnalysis:\n")
-                print(response)
-
-            except Exception as e:
-                logging.error(f"An error occurred during the analysis process: {e}")
-                print("\nAn error occurred while analyzing your wallet. Please try again.\n")
+        await start_swarm_chat(web3_wrapped_swarm)
 
 
 if __name__ == "__main__":

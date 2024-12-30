@@ -141,3 +141,58 @@ def get_wallet_transaction_history_evm(wallet_address: str) -> dict:
     except Exception as e:
         logger.error(f"Unexpected error while fetching transaction history: {str(e)}")
         raise
+
+
+def get_wallet_profitability_evm(wallet_address: str) -> dict:
+    """
+    Fetch profitability metrics for a wallet on Base chain.
+
+    Args:
+        wallet_address (str): The wallet address to query
+
+    Returns:
+        dict: JSON response from Moralis API containing:
+            - total_profit_loss
+            - total_profit_loss_usd
+            - best_trade
+            - worst_trade
+            - profitable_trades_count
+            - unprofitable_trades_count
+
+    Raises:
+        ValueError: If wallet address is invalid
+        Exception: If API request fails
+    """
+    if identify_address_type(wallet_address) != "EVM":
+        logger.error(f"Invalid EVM wallet address provided: {wallet_address}")
+        raise ValueError("Only EVM wallet addresses are supported")
+
+    if not wallet_address or not wallet_address.startswith("0x"):
+        logger.error(f"Invalid wallet address provided: {wallet_address}")
+        raise ValueError("Invalid wallet address")
+
+    try:
+        url = f"{MORALIS_BASE_URL}/wallets/{wallet_address}/profitability"
+
+        headers = {"accept": "application/json", "X-API-Key": MORALIS_API_KEY}
+
+        days = 90
+        params = {"chain": "base", "days": days}
+
+        logger.info(f"Fetching profitability for wallet {wallet_address} over {days} days")
+        response = requests.get(url, headers=headers, params=params)
+        response.raise_for_status()
+
+        data = response.json()
+        logger.info("Successfully fetched profitability data")
+        logger.debug(f"PnL data: {data}")
+        return data
+
+    except requests.exceptions.RequestException as e:
+        logger.error(f"API request failed: {str(e)}")
+        if hasattr(e.response, "text"):
+            logger.error(f"Response text: {e.response.text}")
+        raise Exception(f"Failed to fetch profitability data: {str(e)}")
+    except Exception as e:
+        logger.error(f"Unexpected error while fetching profitability: {str(e)}")
+        raise
