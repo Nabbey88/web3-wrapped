@@ -9,7 +9,6 @@ from urllib.parse import urlparse
 
 import requests
 import tweepy
-import urllib3
 from dotenv import load_dotenv
 from swarmzero import Swarm
 
@@ -161,81 +160,47 @@ class Web3WrappedTwitterBot:
             wallet_address = self.extract_wallet_address(tweet.text)
             if not wallet_address:
                 logger.info("No wallet address found in tweet")
-                self.api.update_status(
-                    status="Please include a valid Base or Solana wallet address in your request! 🦊",
-                    in_reply_to_status_id=tweet.id,
+                logger.info("Making API request (create_tweet - no wallet)")
+                self.client.create_tweet(
+                    text="Please include a valid Base or Solana wallet address in your request! 🦊",
+                    in_reply_to_tweet_id=tweet.id,
                 )
                 return
 
             logger.info(f"Analyzing wallet: {wallet_address}")
             analysis = await self.swarm.chat(
                 prompt=wallet_address,
-                user_id=str(tweet.author_id),  # Ensure user_id is string
-                session_id=str(tweet.id),  # Use tweet ID as session ID
+                user_id=str(tweet.author_id),
+                session_id=str(tweet.id),
             )
-            logger.debug(f"Analysis received: {analysis[:100]}...")  # Log first 100 chars
+            logger.debug(f"Analysis received: {analysis[:100]}...")
 
-            tweet_parts = [analysis[i : i + 280] for i in range(0, len(analysis), 280)]
-            logger.info(f"Splitting analysis into {len(tweet_parts)} tweets")
-
-            previous_tweet_id = tweet.id
-            for i, part in enumerate(tweet_parts):
-                try:
-                    if i == len(tweet_parts) - 1:
-                        image_url, text = self._extract_image_url(part)
-                        if image_url:
-                            image_path = self._download_image(image_url)
-                            if image_path:
-                                try:
-                                    # Upload media using v1.1 API
-                                    media = self.api.media_upload(filename=image_path)
-                                    response = self.api.update_status(
-                                        status=text,
-                                        in_reply_to_status_id=previous_tweet_id,
-                                        media_ids=[media.media_id],
-                                    )
-                                    logger.info(f"Posted tweet with image: {response.id}")
-                                finally:
-                                    os.unlink(image_path)
-                                    logger.debug(f"Cleaned up temporary file: {image_path}")
-                            else:
-                                response = self.api.update_status(
-                                    status=part,
-                                    in_reply_to_status_id=previous_tweet_id,
-                                )
-                                logger.warning("Failed to attach image, posted text only")
-                        else:
-                            response = self.api.update_status(
-                                status=part,
-                                in_reply_to_status_id=previous_tweet_id,
-                            )
-                    else:
-                        response = self.api.update_status(
-                            status=part,
-                            in_reply_to_status_id=previous_tweet_id,
-                        )
-                        logger.info(f"Posted tweet part {i+1}/{len(tweet_parts)}")
-
-                    previous_tweet_id = response.id
-                except tweepy.TweepyException as e:
-                    logger.error(f"Twitter API error while posting tweet: {str(e)}", exc_info=True)
-                    raise
+            # Take first 280 characters only
+            response_text = analysis[:280]
+            logger.info("Making API request (create_tweet - analysis response)")
+            response = self.client.create_tweet(
+                text=response_text,
+                in_reply_to_tweet_id=tweet.id,
+            )
+            logger.info(f"Posted tweet: {response.data['id']}")
 
         except tweepy.TweepyException as e:
             logger.error(f"Twitter API error: {str(e)}", exc_info=True)
             try:
-                self.api.update_status(
-                    status="Sorry, something went wrong with Twitter's API. Please try again later! 🔧",
-                    in_reply_to_status_id=tweet.id,
+                logger.info("Making API request (create_tweet - API error message)")
+                self.client.create_tweet(
+                    text="Sorry, something went wrong with Twitter's API. Please try again later! 🔧",
+                    in_reply_to_tweet_id=tweet.id,
                 )
             except tweepy.TweepyException:
                 logger.error("Failed to send error message to user", exc_info=True)
         except Exception as e:
             logger.error(f"Unexpected error processing mention: {str(e)}", exc_info=True)
             try:
-                self.api.update_status(
-                    status="Sorry, something went wrong while processing your request. Please try again later! 🔧",
-                    in_reply_to_status_id=tweet.id,
+                logger.info("Making API request (create_tweet - general error message)")
+                self.client.create_tweet(
+                    text="Sorry, something went wrong while processing your request. Please try again later! 🔧",
+                    in_reply_to_tweet_id=tweet.id,
                 )
             except tweepy.TweepyException:
                 logger.error("Failed to send error message to user", exc_info=True)
@@ -300,64 +265,25 @@ class Web3WrappedTwitterBot:
         """Start the bot in polling mode (works with free tier access)."""
         logger.info("Starting polling for mentions...")
         processed_tweets = set()
-        error_count = 0
-        MAX_ERRORS = 5
-        ERROR_RESET_TIME = 300  # 5 minutes
-        POLLING_INTERVAL = 180  # Poll every 3 minutes to stay well within rate limits
-        requests_made = 0
-        requests_reset_time = time.time() + 900  # 15 minutes from now
-
-        last_error_reset = time.time()
+        POLLING_INTERVAL = 900  # Free tier allows only 1 search request per 15 minutes
 
         while True:
             try:
-                current_time = time.time()
-                # Reset request counter every 15 minutes
-                if current_time >= requests_reset_time:
-                    requests_made = 0
-                    requests_reset_time = current_time + 900
-
-                # Check if we're approaching rate limit
-                if requests_made >= 60:  # Being conservative with limits
-                    wait_time = requests_reset_time - current_time
-                    logger.warning(
-                        f"Approaching rate limit (made {requests_made} requests). "
-                        f"Waiting {int(wait_time/60)}m {int(wait_time%60)}s until reset."
-                    )
-                    await asyncio.sleep(wait_time)
-                    continue
-
-                retries = 0
-                while retries < 3:  # Max 3 retries for connection issues
-                    try:
-                        # Use v2 search endpoint to find mentions
-                        query = f"@{bot_username} -is:retweet"
-                        mentions = self.client.search_recent_tweets(
-                            query=query,
-                            tweet_fields=["created_at", "text", "author_id"],
-                            expansions=["author_id"],
-                        )
-                        requests_made += 1
-
-                        # Get rate limit info from response headers
-                        if hasattr(mentions, "headers"):
-                            remaining = int(mentions.headers.get("x-rate-limit-remaining", 0))
-                            reset_time = int(mentions.headers.get("x-rate-limit-reset", 0))
-                            logger.debug(f"Rate limits - Remaining: {remaining}, Reset: {reset_time}")
-
-                        logger.debug(f"Made {requests_made} requests in current window")
-                        break
-                    except (requests.exceptions.ConnectionError, urllib3.exceptions.ProtocolError):
-                        retries += 1
-                        if retries == 3:
-                            raise
-                        logger.warning(f"Connection error (attempt {retries}/3), retrying in 5s...")
-                        await asyncio.sleep(5)
-                        continue
+                logger.debug("Checking for new mentions...")
+                # Use v2 search endpoint to find mentions
+                query = f"@{bot_username} -is:retweet"
+                logger.info("Making API request (search_recent_tweets)")
+                mentions = self.client.search_recent_tweets(
+                    query=query,
+                    tweet_fields=["created_at", "text", "author_id"],
+                    expansions=["author_id"],
+                    max_results=10,  # Limit results to reduce processing load
+                )
 
                 if mentions and mentions.data:
                     logger.info(f"Found {len(mentions.data)} mentions")
-                    for tweet in mentions.data:
+                    # Process mentions in reverse order (oldest first)
+                    for tweet in sorted(mentions.data, key=lambda t: t.created_at):
                         logger.debug(
                             f"Tweet {tweet.id}: "
                             f"created_at={tweet.created_at}, "
@@ -369,6 +295,7 @@ class Web3WrappedTwitterBot:
                             processed_tweets.add(tweet.id)
                             if tweet.author_id != self.my_id:
                                 await self.process_mention(tweet)
+                                # No need for delay between mentions since we're already limited by the 15-min interval
                         else:
                             logger.debug(f"Skipping already processed tweet: {tweet.id}")
                 else:
@@ -379,26 +306,14 @@ class Web3WrappedTwitterBot:
                     logger.info("Clearing processed tweets cache")
                     processed_tweets.clear()
 
-                # Reset error count if no errors for ERROR_RESET_TIME
-                if time.time() - last_error_reset > ERROR_RESET_TIME:
-                    error_count = 0
-                    last_error_reset = time.time()
-
+                logger.info(
+                    f"Waiting {POLLING_INTERVAL} seconds (15 minutes) until next poll due to free tier rate limits..."
+                )
                 await asyncio.sleep(POLLING_INTERVAL)
 
-            except tweepy.errors.TooManyRequests as e:
-                # Get reset time from error response if available
-                reset_time = None
-                if hasattr(e, "response") and hasattr(e.response, "headers"):
-                    try:
-                        reset_time = int(e.response.headers.get("x-rate-limit-reset", 0))
-                        current_time = int(time.time())
-                        wait_time = max(reset_time - current_time + 1, POLLING_INTERVAL)
-                        logger.warning(f"Rate limit reached. Waiting {wait_time} seconds until reset.")
-                        await asyncio.sleep(wait_time)
-                    except (ValueError, TypeError):
-                        logger.warning("Could not parse rate limit reset time. Using default wait.")
-                        await asyncio.sleep(POLLING_INTERVAL)
+            except tweepy.errors.TooManyRequests:
+                logger.warning("Rate limit reached, waiting 15 minutes before retry...")
+                await asyncio.sleep(900)  # Wait 15 minutes on rate limit
                 continue
 
             except tweepy.errors.Forbidden:
@@ -409,12 +324,6 @@ class Web3WrappedTwitterBot:
                 )
 
             except Exception as e:
-                error_count += 1
-                logger.error(f"Error during polling (attempt {error_count}/{MAX_ERRORS}): {str(e)}", exc_info=True)
-
-                if error_count >= MAX_ERRORS:
-                    logger.critical(f"Too many errors ({MAX_ERRORS}), stopping bot")
-                    raise
-
-                await asyncio.sleep(30)  # Longer wait after error
+                logger.error(f"Error during polling: {str(e)}", exc_info=True)
+                await asyncio.sleep(300)  # Wait 5 minutes after error
                 continue

@@ -128,7 +128,7 @@ Remember: This should be so funny they HAVE to share it! Think Spotify Wrapped m
         portfolio_composition_agent,
         trading_behaviour_agent,
         # protocol_usage_agent,
-        image_generator_agent,
+        # image_generator_agent,
     ],
     functions=[identify_address_type],
     sdk_context=sdk_context,
