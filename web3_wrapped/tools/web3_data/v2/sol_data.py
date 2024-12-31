@@ -4,7 +4,7 @@ from datetime import datetime
 
 import requests
 
-from .pnl_data import calculate_pnl
+# from .pnl_data import calculate_pnl  # Keep for future use
 from .wallet_category import get_tokens_categories
 
 # Configure logging
@@ -104,10 +104,11 @@ def fetch_swaps_solana(wallet_address):
     url = f"{SOLANA_BASE_URL}/{wallet_address}/swaps?fromDate=1704067200&order=DESC"
     swaps = []
     cursor = None
+    max_swaps = 100  # Limit to 100 most recent swaps
 
     logger.info(f"Fetching Solana swaps for wallet: {wallet_address}")
 
-    while True:
+    while True and len(swaps) < max_swaps:
         try:
             current_url = f"{url}&cursor={cursor}" if cursor else url
             logger.debug(f"Fetching swaps with URL: {current_url}")
@@ -118,8 +119,30 @@ def fetch_swaps_solana(wallet_address):
 
             logger.debug(f"Received swap data: {data}")
             new_swaps = data.get("result", [])
-            swaps.extend(new_swaps)
-            logger.debug(f"Added {len(new_swaps)} swaps to the list")
+
+            # Filter only essential fields
+            filtered_swaps = []
+            for swap in new_swaps:
+                filtered_swap = {
+                    "pairLabel": swap.get("pairLabel", ""),
+                    "bought": {
+                        "name": swap.get("bought", {}).get("name", ""),
+                        "amount": swap.get("bought", {}).get("amount", 0),
+                    },
+                    "sold": {
+                        "name": swap.get("sold", {}).get("name", ""),
+                        "amount": swap.get("sold", {}).get("amount", 0),
+                    },
+                }
+                filtered_swaps.append(filtered_swap)
+
+            swaps.extend(filtered_swaps)
+            logger.debug(f"Added {len(filtered_swaps)} swaps to the list")
+
+            if len(swaps) >= max_swaps:
+                logger.info(f"Reached max swaps limit of {max_swaps}")
+                swaps = swaps[:max_swaps]
+                break
 
             cursor = data.get("cursor")
             if not cursor:
@@ -140,19 +163,33 @@ def fetch_solana_wallet_data(wallet_address):
     swaps_data = fetch_swaps_solana(wallet_address)
     logger.debug(f"Fetched {len(swaps_data)} swaps")
 
-    # pnl_data = calculate_pnl({"swaps": swaps_data})
-    # logger.debug("Calculated PnL data")
+    # Get categories for unique tokens only
+    unique_tokens = set()
+    for swap in swaps_data:
+        unique_tokens.add(swap["bought"]["name"])
+        unique_tokens.add(swap["sold"]["name"])
 
-    token_categories = get_tokens_categories(swaps_data)
-    logger.debug(f"Fetched categories for {len(token_categories)} tokens")
-
-    data = {
-        "swaps": swaps_data,
-        # "pnl": pnl_data,
-        "token_categories": token_categories,
+    # Create summary data
+    summary_data = {
+        "total_swaps": len(swaps_data),
+        "unique_tokens": len(unique_tokens),
+        "tokens_traded": list(unique_tokens),
+        "recent_swaps": swaps_data[:10],  # Only include 10 most recent swaps
         "timestamp": str(datetime.utcnow().isoformat()),
     }
 
+    # Get categories only for unique tokens
+    token_categories = get_tokens_categories(swaps_data[:10])  # Only get categories for recent swaps
+    summary_data["token_categories"] = token_categories
+
+    # Keep original data structure commented for reference
+    # data = {
+    #     "swaps": swaps_data,
+    #     "pnl": calculate_pnl({"swaps": swaps_data}),
+    #     "token_categories": token_categories,
+    #     "timestamp": str(datetime.utcnow().isoformat()),
+    # }
+
     logger.info(f"Completed wallet data fetch for: {wallet_address}")
-    logger.debug(f"Final data: {data}")
-    return data
+    logger.debug(f"Final data: {summary_data}")
+    return summary_data
