@@ -2,8 +2,8 @@ import re
 from typing import Optional, Tuple
 
 # Centralized regex patterns
-EVM_PATTERN = r"^0x[a-fA-F0-9]{40}$"
-SOLANA_PATTERN = r"^[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{32,44}$"
+EVM_PATTERN = r"0x[a-fA-F0-9]{40}"
+SOLANA_PATTERN = r"[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{32,44}"
 
 
 def find_wallet_address(text: str) -> Tuple[Optional[str], str]:
