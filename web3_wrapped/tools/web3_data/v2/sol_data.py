@@ -140,15 +140,15 @@ def fetch_solana_wallet_data(wallet_address):
     swaps_data = fetch_swaps_solana(wallet_address)
     logger.debug(f"Fetched {len(swaps_data)} swaps")
 
-    pnl_data = calculate_pnl({"swaps": swaps_data})
-    logger.debug("Calculated PnL data")
+    # pnl_data = calculate_pnl({"swaps": swaps_data})
+    # logger.debug("Calculated PnL data")
 
     token_categories = get_tokens_categories(swaps_data)
     logger.debug(f"Fetched categories for {len(token_categories)} tokens")
 
     data = {
         "swaps": swaps_data,
-        "pnl": pnl_data,
+        # "pnl": pnl_data,
         "token_categories": token_categories,
         "timestamp": str(datetime.utcnow().isoformat()),
     }

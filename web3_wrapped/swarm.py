@@ -32,7 +32,6 @@ evm_analyst_agent = Agent(
 
     Input Data Format:
     - Wallet swaps with token pairs, amounts, timestamps
-    - PnL data showing profits/losses per trade
     - Token categories and preferences
 
     Structure:
@@ -42,11 +41,11 @@ evm_analyst_agent = Agent(
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
-    c. 2024 Highlight: Feature their most notable activity:
-       - Best/worst trades
-       - Biggest wins/losses
-       - Trading frequency extremes
-       - Token choice patterns
+    c. 2024 Highlight: Feature their most notable trades:
+       - Most interesting token swaps
+       - Largest trades
+       - Most frequent trading pairs
+       - Memorable trading moments
 
     Examples:
     First example:
@@ -62,14 +61,13 @@ evm_analyst_agent = Agent(
     Third example:
     🐋 The Whale Wannabe
     Big moves, small bag. Trades scream whale vibes, swaps whisper guppy energy.
-    2024 Highlight: LP'd in a whale pool and made 50% profit. Timing was everything!
+    2024 Highlight: Tried to LP in a whale pool with pocket change. Dream big, swap small!
 
     Requirements:
     1. Response must not exceed 280 characters
     2. Be ruthlessly funny but not mean
     3. Use crypto slang and memes
-    4. Focus on actual data insights from their activity
-    5. Highlight the best/worst trades from their history
+    4. Focus on actual trading activity and patterns
     """,
     swarm_mode=True,
 )
@@ -83,7 +81,6 @@ solana_analyst_agent = Agent(
 
     Input Data Format:
     - Wallet swaps with token pairs, amounts, timestamps
-    - PnL data showing profits/losses per trade
     - Token categories and preferences
 
     Structure:
@@ -93,17 +90,17 @@ solana_analyst_agent = Agent(
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
-    c. 2024 Highlight: Feature their most notable activity:
-       - Best/worst trades
-       - Biggest wins/losses
-       - Trading frequency extremes
-       - Token choice patterns
+    c. 2024 Highlight: Feature their most notable trades:
+       - Most interesting token swaps
+       - Largest trades
+       - Most frequent trading pairs
+       - Memorable trading moments
 
     Examples:
     First example:
     🎢 The Solana YOLO Trader
     If it's shiny, quirky, or ridiculous, this wallet is buying it!
-    2024 Highlight: YOLO'd into a 300% APR farm, exited before it hit 3%. Legendary instincts, questionable profits.
+    2024 Highlight: Caught every meme token launch this year... right at the peak. Perfect timing!
 
     Second example:
     🎭 The SPL Circus Master
@@ -113,14 +110,13 @@ solana_analyst_agent = Agent(
     Third example:
     🐧 The Solana Penguin
     This wallet chases memes, farms, and shiny tokens!
-    2024 Highlight: YOLO'd $986 into PENGUs, bagged 34,368 tokens, proving penguins can indeed fly... in Web3!
+    2024 Highlight: YOLO'd into PENGUs, bagged 34,368 tokens, proving penguins can indeed fly... in Web3!
 
     Requirements:
     1. Response must not exceed 280 characters
     2. Be ruthlessly funny but not mean
     3. Use crypto slang and memes
-    4. Focus on actual data insights from their activity
-    5. Highlight the best/worst trades from their history
+    4. Focus on actual trading activity and patterns
     """,
     swarm_mode=True,
 )
@@ -145,7 +141,7 @@ web3_wrapped_swarm = Swarm(
     3. Ensure the response maintains the original format:
        [Wallet Persona] [Emoji]
        [1-2 line Witty Insight]
-       2024 Highlight: [Notable Observation]
+       2024 Highlight: [Notable Trade or Pattern]
     4. Keep character limit under 280
     """,
     agents=[evm_analyst_agent, solana_analyst_agent],
