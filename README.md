@@ -144,3 +144,13 @@ The project is structured into modules:
 - `web3_wrapped/tools/image_gen/`: AI image generation services
 - `web3_wrapped/tools/utils/`: Shared utilities and helpers
 - `web3_wrapped/bots/`: Twitter bot implementation
+
+## Deployment Guide
+### Render.com
+- Deploy new Postgres database
+  - Copy the *Internal Database URL* and use it as the value for `SWARMZERO_DATABASE_URL`
+    - [NOTE] You **must** change the scheme from `postgresql` to `postgresql+asyncpg`
+- Deploy a new **background worker** for the twitter bot
+  - Connect the repo
+  - Run command: `poetry run python main.py --twitter-bot`
+  - Add all the environment variables (including the new database URL)

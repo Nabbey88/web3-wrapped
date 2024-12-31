@@ -8,9 +8,12 @@ import time
 from typing import Optional
 from urllib.parse import urlparse
 
+import asyncpg
 import requests
 import tweepy
 from swarmzero import Swarm
+
+from .tweet_store import create_tweet_store
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +37,10 @@ class Web3WrappedTwitterBot:
         # Set bot start time
         self.start_time = time.time()
         logger.info(f"Bot start time set to: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.start_time))}")
+
+        # Initialize tweet store
+        db_url = os.environ.get("SWARMZERO_DATABASE_URL")
+        self.tweet_store = create_tweet_store(db_url)
 
         # Get Twitter API credentials from environment
         # OAuth 1.0a credentials (required for all tiers)
@@ -254,11 +261,127 @@ class Web3WrappedTwitterBot:
             except tweepy.TweepyException:
                 logger.error("Failed to send error message to user", exc_info=True)
 
+    async def _init_db(self):
+        """Initialize database connection and create table if needed."""
+        logger.info("Initializing database connection...")
+        retries = 5
+        retry_delay = 5  # seconds
+
+        for attempt in range(retries):
+            try:
+                self.db_pool = await asyncpg.create_pool(
+                    self.db_url,
+                    min_size=2,
+                    max_size=10,
+                    command_timeout=60,
+                    max_inactive_connection_lifetime=300,
+                )
+
+                # Create table if it doesn't exist
+                async with self.db_pool.acquire() as conn:
+                    async with conn.transaction():
+                        await conn.execute(
+                            """
+                            CREATE TABLE IF NOT EXISTS processed_tweets (
+                                tweet_id TEXT PRIMARY KEY,
+                                conversation_id TEXT NOT NULL,
+                                created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+                                processed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                            );
+                            CREATE INDEX IF NOT EXISTS idx_conversation_id ON processed_tweets(conversation_id);
+                            CREATE INDEX IF NOT EXISTS idx_created_at ON processed_tweets(created_at);
+                        """
+                        )
+                logger.info("Database initialization complete")
+                return
+            except (asyncpg.PostgresConnectionError, asyncpg.CannotConnectNowError) as e:
+                if attempt < retries - 1:
+                    wait_time = retry_delay * (attempt + 1)
+                    logger.warning(
+                        f"Database connection attempt {attempt + 1} failed, retrying in {wait_time}s: {str(e)}"
+                    )
+                    await asyncio.sleep(wait_time)
+                else:
+                    logger.error("Failed to connect to database after multiple attempts", exc_info=True)
+                    raise
+            except Exception as e:
+                logger.error(f"Database initialization failed: {str(e)}", exc_info=True)
+                raise
+
+    async def _is_tweet_processed(self, tweet_id: str, conversation_id: str) -> bool:
+        """Check if a tweet or its conversation has been processed."""
+        try:
+            async with self.db_pool.acquire() as conn:
+                async with conn.transaction():
+                    result = await conn.fetchval(
+                        """
+                        SELECT EXISTS(
+                            SELECT 1 FROM processed_tweets 
+                            WHERE tweet_id = $1 
+                            OR conversation_id = $2
+                        )
+                        """,
+                        tweet_id,
+                        conversation_id,
+                    )
+                    return result
+        except Exception as e:
+            logger.error(f"Error checking tweet status: {str(e)}", exc_info=True)
+            # If we can't check the status, assume it's not processed
+            # This is safer than skipping potentially unprocessed tweets
+            return False
+
+    async def _mark_tweet_processed(self, tweet_id: str, conversation_id: str, created_at: str):
+        """Mark a tweet as processed in the database."""
+        retries = 3
+        for attempt in range(retries):
+            try:
+                async with self.db_pool.acquire() as conn:
+                    async with conn.transaction():
+                        await conn.execute(
+                            """
+                            INSERT INTO processed_tweets (tweet_id, conversation_id, created_at)
+                            VALUES ($1, $2, $3)
+                            ON CONFLICT (tweet_id) DO NOTHING
+                            """,
+                            tweet_id,
+                            conversation_id,
+                            created_at,
+                        )
+                return
+            except Exception as e:
+                if attempt < retries - 1:
+                    logger.warning(f"Error marking tweet as processed (attempt {attempt + 1}): {str(e)}")
+                    await asyncio.sleep(1)
+                else:
+                    logger.error("Failed to mark tweet as processed after multiple attempts", exc_info=True)
+                    raise
+
+    async def _cleanup_old_tweets(self):
+        """Remove tweets older than 7 days from the database."""
+        try:
+            async with self.db_pool.acquire() as conn:
+                async with conn.transaction():
+                    result = await conn.execute(
+                        """
+                        DELETE FROM processed_tweets
+                        WHERE created_at < NOW() - INTERVAL '7 days'
+                        """
+                    )
+                    deleted_count = result.split()[-1]  # Extract number from "DELETE X" message
+                    logger.info(f"Cleaned up {deleted_count} old tweets from database")
+        except Exception as e:
+            logger.error(f"Error during tweet cleanup: {str(e)}", exc_info=True)
+            # Don't raise the error - cleanup failure shouldn't stop the bot
+
     async def start(self):
         """Start the Twitter bot."""
         logger.info("Starting Web3 Wrapped Twitter bot...")
 
         try:
+            # Initialize tweet store
+            await self.tweet_store.initialize()
+
             bot_username = os.getenv("TWITTER_BOT_USERNAME")
             if not bot_username:
                 raise ConfigurationError("Missing TWITTER_BOT_USERNAME in .env file")
@@ -289,33 +412,84 @@ class Web3WrappedTwitterBot:
 
         class MentionStream(tweepy.StreamingClient):
             def __init__(self, bearer_token, bot):
-                super().__init__(bearer_token)
+                super().__init__(bearer_token, wait_on_rate_limit=True)
                 self.bot = bot
+                self.reconnect_attempt = 0
+                self.max_reconnect_attempts = 5
+                self.reconnect_delay = 5  # Initial delay in seconds
 
             async def on_tweet(self, tweet):
-                if tweet.author_id != self.bot.my_id:  # Use stored bot ID
-                    logger.info(f"Received mention from user {tweet.author_id}")
-                    await self.bot.process_mention(tweet)
+                try:
+                    if tweet.author_id != self.bot.my_id:  # Use stored bot ID
+                        logger.info(f"Received mention from user {tweet.author_id}")
+                        await self.bot.process_mention(tweet)
+                except Exception as e:
+                    logger.error(f"Error processing streamed tweet: {str(e)}", exc_info=True)
 
             def on_error(self, status):
                 logger.error(f"Stream error: {status}")
+                self._handle_error()
 
             def on_connection_error(self):
                 logger.error("Stream connection error")
+                self._handle_error()
 
             def on_disconnect(self):
                 logger.warning("Stream disconnected")
+                self._handle_error()
 
-        stream = MentionStream(self.bearer_token, self)
-        logger.info(f"Setting up stream rule for @{bot_username}")
-        stream.add_rules(tweepy.StreamRule(f"@{bot_username}"))
-        logger.info("Starting stream filter...")
-        stream.filter()
+            def _handle_error(self):
+                if self.reconnect_attempt < self.max_reconnect_attempts:
+                    self.reconnect_attempt += 1
+                    delay = min(
+                        300, self.reconnect_delay * (2 ** (self.reconnect_attempt - 1))
+                    )  # Exponential backoff, max 5 minutes
+                    logger.info(
+                        "Attempting to reconnect in %d seconds (attempt %d/%d)",
+                        delay,
+                        self.reconnect_attempt,
+                        self.max_reconnect_attempts,
+                    )
+                    time.sleep(delay)
+                    try:
+                        self.filter(tweet_fields=["author_id", "conversation_id", "created_at"])
+                        self.reconnect_attempt = 0  # Reset on successful reconnection
+                        logger.info("Successfully reconnected to stream")
+                    except Exception as e:
+                        logger.error(f"Failed to reconnect: {str(e)}", exc_info=True)
+                else:
+                    logger.error("Max reconnection attempts reached, falling back to polling mode")
+                    asyncio.create_task(self.bot._start_polling(bot_username))
+
+        while True:
+            try:
+                stream = MentionStream(self.bearer_token, self)
+                logger.info(f"Setting up stream rule for @{bot_username}")
+
+                # Clean up existing rules
+                rules = stream.get_rules()
+                if rules.data:
+                    rule_ids = [rule.id for rule in rules.data]
+                    stream.delete_rules(rule_ids)
+
+                # Add new rule
+                stream.add_rules(tweepy.StreamRule(f"@{bot_username}"))
+                logger.info("Starting stream filter...")
+
+                stream.filter(tweet_fields=["author_id", "conversation_id", "created_at"])
+            except Exception as e:
+                logger.error(f"Stream initialization failed: {str(e)}", exc_info=True)
+                logger.info("Falling back to polling mode...")
+                await self._start_polling(bot_username)
+                break
 
     async def _start_polling(self, bot_username: str):
         """Start the bot in polling mode (works with free/basic tier access)."""
         logger.info("Starting polling for mentions...")
-        processed_tweets = set()
+
+        # Store start time in ISO format for comparison
+        start_time_iso = datetime.datetime.fromtimestamp(self.start_time).isoformat() + "Z"
+        logger.info(f"Bot start time (ISO): {start_time_iso}")
 
         # Rate limit constants (requests per 15 minutes)
         SEARCH_TWEETS_LIMIT = 60  # Basic tier limit for /2/tweets/search/recent
@@ -328,6 +502,7 @@ class Web3WrappedTwitterBot:
         POLLING_INTERVAL = int((FIFTEEN_MINUTES / requests_per_window) * 1.2)
         logger.info(f"Setting polling interval to {POLLING_INTERVAL} seconds based on rate limits")
 
+        cleanup_counter = 0
         while True:
             try:
                 logger.debug("Checking for new mentions...")
@@ -350,23 +525,38 @@ class Web3WrappedTwitterBot:
                     # Process mentions in reverse order (oldest first)
                     for tweet_data in sorted(mentions["data"], key=lambda t: t["created_at"]):
                         tweet_id = tweet_data["id"]
-                        if tweet_id not in processed_tweets:
+                        created_at = tweet_data["created_at"]
+                        conversation_id = tweet_data.get("conversation_id", tweet_id)
+
+                        # Skip tweets created before bot start time
+                        if created_at < start_time_iso:
+                            logger.debug(f"Skipping tweet {tweet_id} from before bot start time")
+                            continue
+
+                        # Check if tweet or conversation already processed
+                        if await self.tweet_store.is_processed(tweet_id, conversation_id):
+                            logger.debug(f"Skipping already processed tweet/conversation: {tweet_id}")
+                            continue
+
+                        if tweet_data["author_id"] != self.my_id:
                             logger.info(f"Processing new mention: {tweet_id}")
                             logger.debug(f"Tweet text: {tweet_data['text']}")
-                            processed_tweets.add(tweet_id)
-                            if tweet_data["author_id"] != self.my_id:
-                                # Convert dict to object for compatibility with process_mention
-                                tweet = type("Tweet", (), tweet_data)
-                                await self.process_mention(tweet)
-                        else:
-                            logger.debug(f"Skipping already processed tweet: {tweet_id}")
+
+                            # Convert dict to object for compatibility with process_mention
+                            tweet = type("Tweet", (), tweet_data)
+                            await self.process_mention(tweet)
+
+                            # Mark as processed after successful processing
+                            await self.tweet_store.mark_processed(tweet_id, conversation_id, created_at)
                 else:
                     logger.debug("No mentions found in this poll")
 
-                # Clean up processed tweets cache periodically
-                if len(processed_tweets) > 1000:
-                    logger.info("Clearing processed tweets cache")
-                    processed_tweets.clear()
+                # Cleanup old tweets periodically (every 100 polls)
+                cleanup_counter += 1
+                if cleanup_counter >= 100:
+                    logger.info("Running periodic cleanup of old tweets")
+                    await self.tweet_store.cleanup_old()
+                    cleanup_counter = 0
 
                 logger.debug(f"Waiting {POLLING_INTERVAL} seconds until next poll...")
                 await asyncio.sleep(POLLING_INTERVAL)
