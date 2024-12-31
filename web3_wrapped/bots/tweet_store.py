@@ -148,9 +148,9 @@ class PostgresTweetStore(TweetStore):
                             );
                             CREATE INDEX IF NOT EXISTS idx_conversation_id ON processed_tweets(conversation_id);
                             CREATE INDEX IF NOT EXISTS idx_created_at ON processed_tweets(created_at);
-                            -- Add partial index for active tweets
+                            -- Add partial index for active tweets using date_trunc which is IMMUTABLE
                             CREATE INDEX IF NOT EXISTS idx_active_tweets ON processed_tweets(created_at)
-                            WHERE created_at > NOW() - INTERVAL '7 days';
+                            WHERE created_at > date_trunc('day', CURRENT_TIMESTAMP - INTERVAL '7 days');
                         """
                         )
                 logger.info("Database initialization complete")
