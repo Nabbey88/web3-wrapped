@@ -548,6 +548,10 @@ class Web3WrappedTwitterBot:
                             await self.process_mention(tweet)
 
                             # Mark as processed after successful processing
+                            created_at = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                            # Convert created_at to datetime object
+                            if isinstance(created_at, str):
+                                created_at = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
                             await self.tweet_store.mark_processed(tweet_id, conversation_id, created_at)
                 else:
                     logger.debug("No mentions found in this poll")
