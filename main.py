@@ -5,7 +5,7 @@ import sys
 
 from dotenv import load_dotenv
 
-from web3_wrapped.bots.twitter_bot import Web3WrappedTwitterBot
+from web3_wrapped.bots.twitter.twitter_bot import Web3WrappedTwitterBot
 from web3_wrapped.swarm import start_swarm_chat, web3_wrapped_swarm
 
 load_dotenv()

@@ -1,0 +1,25 @@
+{
+    "base": [
+        "0x1E6cBF02ad6A344Cb0B2A648945CbB8628fD2d31",
+        "0x995bB401e975E753f8557C355951fB84E50286bb",
+        "0x2C1064F5139931021aE70df545349a36D937Da25",
+        "0x81bE3ad484F28EE34539a436b7D08ce4cC618925",
+        "0xfb968B3f88AC3A05e01f881a079f2c491ccb6Ab5"
+    ],
+    "solana": [
+        "J99UtE3cXe7xYpcEmXkY3mTiF11g26Q7Gg1JS2tX3To3",
+        "Fi2hrxExy6TJnKcbPtQpo6iZzX9SUVbB9mDw6d29NgCn",
+        "CRVidEDtEUTYZisCxBZkpELzhQc9eauMLR3FWg74tReL",
+        "AVAZvHLR2PcWpDf8BXY4rVxNHYRBytycHkcB5z5QNXYm",
+        "6jfC9p4jzTBTGpMrbR8H464kNo1SBGNCW17oDETzSJrf",
+        "8zFZHuSRuDpuAR7J6FzwyF3vKNx4CVW3DFHJerQhc7Zd",
+        "GQWLRHtR18vy8myoHkgc9SMcSzwUdBjJ816vehSBwcis",
+        "EY5udSh8BjxKq3zqKJVtNgRWr1jWkcJtCrHCvAoBLmRW",
+        "4Bq5yvgoiZDsukGERb7aM52jDmbVPCpoihbztscZ5PeM",
+        "DGPYpCdiVg2shab2TnNiZ2RnsjBQSmhgN71hJyWC5cYn",
+        "4Be9CvxqHW6BYiRAxW9Q3xu1ycTMWaL5z8NX4HR3ha7t",
+        "26kZ9rg8Y5pd4j1tdT4cbT8BQRu5uDbXkaVs3L5QasHy",
+        "dVs7zZksjFuq73xbtUC62brFXYYuxCuPSG4wZeGiHck",
+        "DrwHXMZqsPhfqZw8GpqNvTYq9Vgh3ch3u9AqSVBN13yG"
+    ]
+}

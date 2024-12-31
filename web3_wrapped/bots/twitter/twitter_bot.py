@@ -13,6 +13,8 @@ import requests
 import tweepy
 from swarmzero import Swarm
 
+from web3_wrapped.utils import find_wallet_address
+
 from .tweet_store import create_tweet_store
 
 logger = logging.getLogger(__name__)
@@ -132,23 +134,8 @@ class Web3WrappedTwitterBot:
         self.swarm = swarm
 
     def extract_wallet_address(self, tweet_text: str) -> Optional[str]:
-        """Extract wallet address from tweet text."""
-        # Simple regex for Base and Solana addresses
-        eth_pattern = r"0x[a-fA-F0-9]{40}"
-        sol_pattern = r"[1-9A-HJ-NP-Za-km-z]{32,44}"
-
-        eth_match = re.search(eth_pattern, tweet_text)
-        if eth_match:
-            logger.debug(f"Found Base address: {eth_match.group(0)}")
-            return eth_match.group(0)
-
-        sol_match = re.search(sol_pattern, tweet_text)
-        if sol_match:
-            logger.debug(f"Found Solana address: {sol_match.group(0)}")
-            return sol_match.group(0)
-
-        logger.debug("No wallet address found in tweet text")
-        return None
+        address, _ = find_wallet_address(tweet_text)
+        return address
 
     def _extract_image_url(self, text: str) -> tuple[Optional[str], str]:
         """Extract image URL from text and return tuple of (url, text_without_url)."""

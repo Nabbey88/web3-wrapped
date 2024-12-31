@@ -1,77 +1,63 @@
 # Web3 Wrapped
 
-AI Agent that analyzes on-chain activity and delivers personalized insights through both an interactive console and Twitter bot. Get your Web3 Wrapped analysis by running the tool directly or by tweeting your wallet address to the bot.
+AI-powered analysis of your on-chain activity, delivering personalized insights with a fun, meme-worthy twist. Get your 2024 Web3 Wrapped analysis by running the tool directly or tweeting your wallet address to the bot.
 
 ## Overview
 
-Web3 Wrapped is an AI-powered analytics tool that provides personalized insights into users' crypto trading activities with a fun, meme-worthy twist. Similar to Spotify Wrapped, it analyzes on-chain data to create shareable summaries of trading patterns, portfolio composition, and behavior - all delivered with humor and crypto culture references. Available as both an interactive tool and an automated Twitter bot.
+Web3 Wrapped is an AI-powered analytics tool that provides personalized insights into users' crypto trading activities. Similar to Spotify Wrapped, it analyzes on-chain data to create shareable summaries of your trading patterns, portfolio composition, and behavior - all delivered with humor and crypto culture references.
 
 ## Features
 
 - **Multi-Chain Support**: Currently supports Base (EVM) and Solana chains
-- **Transaction Pattern Analysis**: Evaluates trading timing, frequency, and style
-- **Portfolio Composition Review**: Analyzes token holdings and investment choices
-- **Trading Behavior Assessment**: Examines trade performance and decision patterns
-- **PnL Tracking**: Tracks best/worst trades and overall profitability across chains
-- **Token Categorization**: Uses CoinGecko categories for deeper token analysis
-- **Shareable Results**: Text-based analysis formatted for Twitter (under 280 characters)
-- **Twitter Bot Mode**: Responds to mentions with wallet analyses (Basic tier compatible)
-
-## Usage Modes
-
-### Interactive Console
-Run the application in interactive mode to analyze wallets directly:
-```bash
-poetry run python main.py
-```
-
-### Twitter Bot
-Run as a Twitter bot that responds to mentions with wallet analyses:
-```bash
-poetry run python main.py --twitter-bot
-```
-The bot will monitor mentions and automatically analyze any wallet addresses included in tweets.
+- **Year-in-Review Analysis**: Comprehensive analysis of your 2024 trading activity
+- **Trading Pattern Analysis**: Evaluates your trading timing, frequency, and style
+- **PnL Tracking**: Highlights your best and worst trades of the year
+- **Token Categories**: Analyzes your token preferences using CoinGecko categories
+- **Shareable Results**: Tweet-sized analysis (under 280 characters)
+- **Twitter Bot Integration**: Get your analysis by tweeting your wallet address
 
 ## Architecture
 
-The project uses a swarm of specialized AI agents:
+The project uses a swarm of specialized AI agents that analyze different aspects of your wallet:
 
-- **Transaction Patterns Agent**: Analyzes trading patterns and timing
-- **Portfolio Composition Agent**: Reviews token holdings and investment choices using CoinGecko categories
-- **Trading Behavior Agent**: Evaluates trading decisions and PnL performance
-- **Image Generator Agent**: Creates custom memes using fal.ai
+- **EVM Analyst Agent**: Analyzes Base chain activity with a focus on:
+  - Trading patterns and timing
+  - Token preferences and choices
+  - PnL performance and notable trades
+
+- **Solana Analyst Agent**: Analyzes Solana chain activity with a focus on:
+  - SPL token trading behavior
+  - Meme token participation
+  - Notable trades and timing
 
 ## Environment Variables
-```
-# Moralis API (for Base and Solana data)
-MORALIS_API_KEY=your_moralis_key
+
+Create a `.env` file with the following:
+
+```bash
+# Required API Keys
+MORALIS_API_KEY=           # Required: For fetching on-chain data from Base and Solana
+COINGECKO_API_KEY=         # Required: For token categorization and price data
+
+# API URLs (Optional - defaults provided)
 MORALIS_BASE_URL=https://deep-index.moralis.io/api/v2.2
 MORALIS_SOLANA_URL=https://solana-gateway.moralis.io
 
-# Token Data
-COINGECKO_API_KEY=your_coingecko_key
+# SwarmZero Configuration
+SWARMZERO_DATABASE_URL=    # Required for production: PostgreSQL connection URL
+SWARMZERO_LOG_LEVEL=INFO   # Optional, defaults to INFO
 
-# Solana PnL Tracking
-SOLANA_TRACKER_API_KEY=your_solana_tracker_key
-SOLANA_TRACKER_API_URL=https://data.solanatracker.io
+# Twitter Bot Configuration (Optional)
+TWITTER_API_KEY=
+TWITTER_API_SECRET=
+TWITTER_ACCESS_TOKEN=
+TWITTER_ACCESS_TOKEN_SECRET=
+TWITTER_BEARER_TOKEN=
+TWITTER_BOT_USERNAME=
+TWITTER_ENABLE_STREAMING=false  # Optional: Enable streaming mode if you have Pro access
 
-# Image Generation
-LIVEPEER_API_KEY=your_livepeer_key
-LIVEPEER_API_URL=https://dream-gateway.livepeer.cloud
-OPENAI_API_KEY=your_openai_key
-FAL_KEY=your_fal_key
-
-# Twitter Bot
-TWITTER_API_KEY=your_api_key_here
-TWITTER_API_SECRET=your_api_secret_here
-TWITTER_ACCESS_TOKEN=your_access_token_here
-TWITTER_ACCESS_TOKEN_SECRET=your_access_token_secret_here
-TWITTER_BEARER_TOKEN=your_bearer_token_here
-TWITTER_BOT_USERNAME=YourBotUsername
-
-# Logging
-LOG_LEVEL=INFO # Optional, defaults to INFO
-SWARMZERO_LOG_LEVEL=INFO
+# Logging Configuration
+LOG_LEVEL=INFO            # Optional, defaults to INFO
 ```
 
 ## Setup
@@ -80,78 +66,99 @@ SWARMZERO_LOG_LEVEL=INFO
 2. Install Poetry if you haven't already:
 ```bash
 curl -sSL https://install.python-poetry.org | python3 -
-``` 
+```
 3. Install dependencies:
 ```bash
 poetry install
 ```
-4. Copy `.env.example` to `.env` and fill in your API keys
-5. Run the application in your preferred mode:
-   - Interactive console: `poetry run python main.py`
-   - Twitter bot: `poetry run python main.py --twitter-bot`
+4. Copy `.env.example` to `.env` and add your API keys
+5. Run the application:
+```bash
+# Interactive console mode
+poetry run python main.py
 
-## Twitter Bot Setup
+# Twitter bot mode
+poetry run python main.py --twitter-bot
+```
 
-1. Create a Twitter Developer Account and Project
-2. Enable OAuth 1.0a in your app settings
-3. Generate the following credentials and add them to `.env`:
-   - API Key and Secret
-   - Access Token and Secret
-   - Bearer Token
-4. Set your bot's username in `TWITTER_BOT_USERNAME`
-5. Ensure your app has "Read and Write" permissions
+## Usage
 
-### Twitter Bot Operation
-The bot operates in polling mode by default, compatible with Twitter's Basic (free) tier:
+### Interactive Console
+The console mode allows you to analyze any wallet address directly:
 
-- **Polling Interval**: Checks for new mentions every ~15-18 seconds (adjusted for rate limits)
-- **Rate Limits**: 
-  - Respects Twitter's Basic tier limits (60 requests per 15 minutes)
-  - Search requests must have start_time at least 10 seconds in the past
-- **Mention Processing**:
-  - Monitors mentions of its username
-  - Extracts Base (EVM) or Solana wallet addresses from tweets
-  - Generates and posts Web3 Wrapped analysis as a reply
-  - Skips mentions older than its start time
-  - Avoids processing its own tweets
-- **Error Handling**:
-  - Automatically handles rate limits with appropriate waiting periods
-  - Provides user-friendly error messages for common issues
-  - Retries after temporary failures
-  - Logs detailed error information for debugging
+1. Run the application: `poetry run python main.py`
+2. Enter a wallet address when prompted
+3. Get a personalized analysis of the wallet's 2024 activity
 
-### Response Format
-- Text-only replies (280 characters max)
-- Includes key insights about wallet activity
-- Automatically formats analysis for Twitter's character limit
+### Twitter Bot
+The bot responds to mentions with wallet analyses:
 
-### Optional Pro Tier Features
-If you have Twitter API Pro tier access, you can enable streaming mode:
-1. Set `TWITTER_ENABLE_STREAMING=true` in your `.env`
-2. Add Pro tier credentials:
-   - Client ID
-   - Client Secret
-
-The bot will automatically fall back to polling mode if streaming is unavailable.
+1. Tweet your wallet address to the bot
+2. The bot will reply with your personalized Web3 Wrapped analysis
+3. Analysis includes trading patterns, notable trades, and token preferences
 
 ## Development
 
-The project is structured into modules:
-- `web3_wrapped/tools/web3_data/`: On-chain data fetching and analysis
-  - `base.py`: Base (EVM) chain data and PnL tracking
-  - `solana.py`: Solana chain data and PnL tracking
-  - `coin_details.py`: Token categorization using CoinGecko
-- `web3_wrapped/tools/image_gen/`: AI image generation services
-- `web3_wrapped/tools/utils/`: Shared utilities and helpers
-- `web3_wrapped/bots/`: Twitter bot implementation
+The project structure:
+```
+web3_wrapped/
+├── tools/
+│   └── web3_data/
+│       └── v2/
+│           ├── evm_data.py     # Base chain data fetching
+│           ├── sol_data.py     # Solana chain data fetching
+│           ├── pnl_data.py     # PnL calculations
+│           └── wallet_category.py  # Token categorization
+├── bots/
+│   └── twitter/                # Twitter bot implementation
+└── utils/                      # Shared utilities
+```
 
 ## Deployment Guide
-### Render.com
-- Create a new project
-- Deploy new Postgres database
-  - Copy the *Internal Database URL* and use it as the value for `SWARMZERO_DATABASE_URL`
-    - [NOTE] You **must** change the scheme from `postgresql` to `postgresql+asyncpg`
-- Deploy a new **background worker** for the twitter bot
-  - Connect the repo
-  - Run command: `poetry run python main.py --twitter-bot`
-  - Add all the environment variables (including the new database URL)
+
+### Prerequisites
+- Git repository with your code
+- Render.com account
+- API keys for Moralis and CoinGecko
+- Twitter Developer Account (if using Twitter bot)
+
+### Render.com Deployment
+
+1. **Database Setup**:
+   - Create a new PostgreSQL database in Render
+   - Note the *Internal Database URL*
+   - Modify the URL:
+     - Change scheme from `postgresql` to `postgresql+asyncpg`
+     - Use this as `SWARMZERO_DATABASE_URL` in your env vars
+
+2. **Background Worker Setup**:
+   - Create a new **Background Worker** service
+   - Connect to your repository
+   - Configure build settings:
+     - Build Command: `curl -sSL https://install.python-poetry.org | python3 - && poetry install`
+     - Start Command: `poetry run python main.py --twitter-bot`
+
+3. **Environment Variables**:
+   Add all required environment variables to your worker:
+   ```
+   MORALIS_API_KEY=
+   COINGECKO_API_KEY=
+   SWARMZERO_DATABASE_URL=
+   LOG_LEVEL=INFO
+   TWITTER_API_KEY=
+   TWITTER_API_SECRET=
+   TWITTER_ACCESS_TOKEN=
+   TWITTER_ACCESS_TOKEN_SECRET=
+   TWITTER_BEARER_TOKEN=
+   TWITTER_BOT_USERNAME=
+   ```
+
+4. **Deploy**:
+   - Click "Create Background Worker"
+   - Monitor the deployment logs
+   - Check worker status in Render dashboard
+
+### Monitoring and Maintenance
+- Use Render's logging interface to monitor the worker
+- Set up alerts for service interruptions
+- Monitor API rate limits and usage

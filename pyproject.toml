@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "web3-wrapped"
-version = "0.0.1"
+version = "0.0.2"
 description = "AI Agent that gives crypto users details about their on-chain activity and proposes actions to them for profitability."
 authors = ["Tomisin Jenrola <info@swarmzero.ai>"]
 readme = "README.md"
