@@ -107,13 +107,17 @@ class PostgresTweetStore(TweetStore):
     async def _ensure_connection(self) -> None:
         """Ensure database connection is active and reconnect if needed."""
         try:
-            if self.db_pool is None or self.db_pool.is_closed:
+            if self.db_pool is None:
                 current_time = time.time()
                 if current_time - self.last_connection_attempt < self.connection_retry_delay:
                     raise asyncpg.PostgresConnectionError("Too many connection attempts")
 
                 self.last_connection_attempt = current_time
                 await self.initialize()
+            else:
+                # Check if the pool is closed by attempting to acquire a connection
+                async with self.db_pool.acquire() as conn:
+                    await conn.execute("SELECT 1")  # Simple query to test the connection
         except Exception as e:
             logger.error(f"Failed to ensure database connection: {str(e)}", exc_info=True)
             raise
@@ -126,7 +130,7 @@ class PostgresTweetStore(TweetStore):
 
         for attempt in range(retries):
             try:
-                if self.db_pool and not self.db_pool.is_closed:
+                if self.db_pool:
                     await self.db_pool.close()
 
                 self.db_pool = await asyncpg.create_pool(
