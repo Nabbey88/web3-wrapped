@@ -93,7 +93,12 @@ class PostgresTweetStore(TweetStore):
     """PostgreSQL implementation of tweet storage."""
 
     def __init__(self, db_url: str):
-        self.db_url = db_url
+        # Convert SQLAlchemy asyncpg URL to native asyncpg URL if needed
+        if db_url.startswith("postgresql+asyncpg://"):
+            self.db_url = db_url.replace("postgresql+asyncpg://", "postgresql://")
+        else:
+            self.db_url = db_url
+
         self.db_pool = None
         self.last_connection_attempt = 0
         self.connection_retry_delay = 5  # seconds
