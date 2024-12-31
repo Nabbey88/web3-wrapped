@@ -339,7 +339,10 @@ class Web3WrappedTwitterBot:
                     tweet_fields=["created_at", "text", "author_id", "conversation_id"],
                     expansions=["author_id", "referenced_tweets.id"],
                     max_results=10,  # Minimum allowed value
-                    start_time=datetime.datetime.fromtimestamp(self.start_time).isoformat() + "Z",
+                    start_time=(
+                        datetime.datetime.fromtimestamp(self.start_time) - datetime.timedelta(seconds=10)
+                    ).isoformat()
+                    + "Z",
                 )
 
                 if mentions.get("data"):

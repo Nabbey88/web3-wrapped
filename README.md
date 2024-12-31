@@ -105,7 +105,9 @@ poetry install
 The bot operates in polling mode by default, compatible with Twitter's Basic (free) tier:
 
 - **Polling Interval**: Checks for new mentions every ~15-18 seconds (adjusted for rate limits)
-- **Rate Limits**: Respects Twitter's Basic tier limits (60 requests per 15 minutes)
+- **Rate Limits**: 
+  - Respects Twitter's Basic tier limits (60 requests per 15 minutes)
+  - Search requests must have start_time at least 10 seconds in the past
 - **Mention Processing**:
   - Monitors mentions of its username
   - Extracts Base (EVM) or Solana wallet addresses from tweets
