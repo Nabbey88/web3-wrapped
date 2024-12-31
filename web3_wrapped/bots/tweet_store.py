@@ -106,13 +106,17 @@ class PostgresTweetStore(TweetStore):
 
     async def _ensure_connection(self) -> None:
         """Ensure database connection is active and reconnect if needed."""
-        if self.db_pool is None or self.db_pool.is_closed():
-            current_time = time.time()
-            if current_time - self.last_connection_attempt < self.connection_retry_delay:
-                raise asyncpg.PostgresConnectionError("Too many connection attempts")
+        try:
+            if self.db_pool is None or self.db_pool.is_closed:
+                current_time = time.time()
+                if current_time - self.last_connection_attempt < self.connection_retry_delay:
+                    raise asyncpg.PostgresConnectionError("Too many connection attempts")
 
-            self.last_connection_attempt = current_time
-            await self.initialize()
+                self.last_connection_attempt = current_time
+                await self.initialize()
+        except Exception as e:
+            logger.error(f"Failed to ensure database connection: {str(e)}", exc_info=True)
+            raise
 
     async def initialize(self) -> None:
         """Initialize database connection and create table if needed."""
@@ -122,7 +126,7 @@ class PostgresTweetStore(TweetStore):
 
         for attempt in range(retries):
             try:
-                if self.db_pool and not self.db_pool.is_closed():
+                if self.db_pool and not self.db_pool.is_closed:
                     await self.db_pool.close()
 
                 self.db_pool = await asyncpg.create_pool(
@@ -131,8 +135,6 @@ class PostgresTweetStore(TweetStore):
                     max_size=10,
                     command_timeout=60,
                     max_inactive_connection_lifetime=300,
-                    max_queries=50000,
-                    setup=lambda conn: conn.execute("SET statement_timeout = '30s';"),
                 )
 
                 # Create table if it doesn't exist
