@@ -210,13 +210,14 @@ class Web3WrappedTwitterBot:
         try:
             wallet_address = self.extract_wallet_address(tweet.text)
             if not wallet_address:
-                logger.info("No wallet address found in tweet")
-                logger.info("Making API request (create_tweet - no wallet)")
-                response = self.client.create_tweet(
-                    text="Please include a valid Base or Solana wallet address in your request! 🦊",
-                    in_reply_to_tweet_id=tweet.id,
-                )
-                logger.info(f"Posted tweet: {response['data']['id']}")
+                # logger.info("No wallet address found in tweet")
+                # logger.info("Making API request (create_tweet - no wallet)")
+                # response = self.client.create_tweet(
+                #     text="Please include a valid Base or Solana wallet address in your request! 🦊",
+                #     in_reply_to_tweet_id=tweet.id,
+                # )
+                # logger.info(f"Posted tweet: {response['data']['id']}")
+                logger.info("No wallet address found in tweet, skipping response to save API calls.")
                 return
 
             logger.info(f"Analyzing wallet: {wallet_address}")
