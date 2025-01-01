@@ -33,12 +33,23 @@ class TweetStore(ABC):
         """Clean up old entries."""
         pass
 
+    @abstractmethod
+    async def exists(self, key: str) -> bool:
+        """Check if a key exists in the store."""
+        pass
+
+    @abstractmethod
+    async def set(self, key: str, value: str) -> None:
+        """Set a key-value pair in the store."""
+        pass
+
 
 class InMemoryTweetStore(TweetStore):
     """In-memory implementation of tweet storage."""
 
     def __init__(self):
         self.processed_tweets = {}  # Dict of tweet_id/conversation_id to created_at
+        self.key_value_store = {}  # Dict for general key-value storage
         self.max_entries = 10000  # Maximum number of entries to store
         self.cleanup_threshold = 7500  # When to trigger cleanup
 
@@ -63,6 +74,14 @@ class InMemoryTweetStore(TweetStore):
 
         self.processed_tweets[tweet_id] = created_at
         self.processed_tweets[conversation_id] = created_at
+
+    async def exists(self, key: str) -> bool:
+        """Check if a key exists."""
+        return key in self.key_value_store
+
+    async def set(self, key: str, value: str) -> None:
+        """Set a key-value pair."""
+        self.key_value_store[key] = value
 
     async def cleanup_old(self) -> None:
         """Remove tweets older than 7 days or excess entries if we're over capacity."""
@@ -123,7 +142,7 @@ class PostgresTweetStore(TweetStore):
             raise
 
     async def initialize(self) -> None:
-        """Initialize database connection and create table if needed."""
+        """Initialize database connection and create tables if needed."""
         logger.info("Initializing PostgreSQL connection...")
         retries = 5
         retry_delay = 5  # seconds
@@ -141,7 +160,7 @@ class PostgresTweetStore(TweetStore):
                     max_inactive_connection_lifetime=300,
                 )
 
-                # Create table if it doesn't exist
+                # Create tables if they don't exist
                 async with self.db_pool.acquire() as conn:
                     async with conn.transaction():
                         await conn.execute(
@@ -154,6 +173,11 @@ class PostgresTweetStore(TweetStore):
                             );
                             CREATE INDEX IF NOT EXISTS idx_conversation_id ON processed_tweets(conversation_id);
                             CREATE INDEX IF NOT EXISTS idx_created_at ON processed_tweets(created_at);
+
+                            CREATE TABLE IF NOT EXISTS key_value_store (
+                                key TEXT PRIMARY KEY,
+                                value TEXT NOT NULL
+                            );
                         """
                         )
                 logger.info("Database initialization complete")
@@ -165,6 +189,55 @@ class PostgresTweetStore(TweetStore):
                         f"Database connection attempt {attempt + 1} failed, retrying in {wait_time}s: {str(e)}"
                     )
                     await asyncio.sleep(wait_time)
+                else:
+                    raise
+
+    async def exists(self, key: str) -> bool:
+        """Check if a key exists."""
+        for attempt in range(self.max_retries):
+            try:
+                await self._ensure_connection()
+                async with self.db_pool.acquire() as conn:
+                    async with conn.transaction():
+                        result = await conn.fetchval(
+                            """
+                            SELECT EXISTS(
+                                SELECT 1 FROM key_value_store 
+                                WHERE key = $1
+                            )
+                            """,
+                            key,
+                        )
+                        return result
+            except Exception as e:
+                if attempt < self.max_retries - 1:
+                    logger.warning(f"Database operation failed (attempt {attempt + 1}): {str(e)}")
+                    await asyncio.sleep(self.connection_retry_delay)
+                else:
+                    logger.error("Database operation failed after retries", exc_info=True)
+                    return False
+
+    async def set(self, key: str, value: str) -> None:
+        """Set a key-value pair."""
+        for attempt in range(self.max_retries):
+            try:
+                await self._ensure_connection()
+                async with self.db_pool.acquire() as conn:
+                    async with conn.transaction():
+                        await conn.execute(
+                            """
+                            INSERT INTO key_value_store (key, value)
+                            VALUES ($1, $2)
+                            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                            """,
+                            key,
+                            value,
+                        )
+                return
+            except Exception as e:
+                if attempt < self.max_retries - 1:
+                    logger.warning(f"Database operation failed (attempt {attempt + 1}): {str(e)}")
+                    await asyncio.sleep(self.connection_retry_delay)
                 else:
                     raise
 

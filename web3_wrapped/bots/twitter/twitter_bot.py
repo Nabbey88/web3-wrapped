@@ -207,6 +207,12 @@ class Web3WrappedTwitterBot:
                 logger.info("No wallet address found in tweet, skipping response to save API calls.")
                 return
 
+            # Check if we've already processed this wallet for this user
+            processed_key = f"{tweet.author_id}:{wallet_address}"
+            if await self.tweet_store.exists(processed_key):
+                logger.info(f"Already processed wallet {wallet_address} for user {tweet.author_id}")
+                return
+
             logger.info(f"Analyzing wallet: {wallet_address}")
             analysis = await self.swarm.chat(
                 prompt=wallet_address,
@@ -224,6 +230,10 @@ class Web3WrappedTwitterBot:
                     in_reply_to_tweet_id=tweet.id,
                 )
                 logger.info(f"Posted tweet: {response['data']['id']}")
+
+                # Mark this wallet as permanently processed for this user
+                await self.tweet_store.set(processed_key, "1")  # No expiration time
+
             except Exception as e:
                 logger.error(f"Detailed error creating tweet: {str(e)}", exc_info=True)
                 raise

@@ -8,7 +8,7 @@ API_URL = "https://pro-api.coingecko.com/api/v3/coins/{}"
 API_KEY = os.getenv("COINGECKO_API_KEY")  # Ensure your API key is set in environment variables
 
 # Get the directory where this script is located
-coin_dict_file = "web3_wrapped/tools/web3_data/coin_dict.json"
+coin_dict_file = "data/coin_dict.json"
 
 
 # Function to read the coin dictionary and get the id by name

@@ -4,7 +4,7 @@ from datetime import datetime
 
 import requests
 
-# from .pnl_data import calculate_pnl  # Keep for future use
+from .pnl_data import calculate_pnl  # Restore PnL import
 from .wallet_category import get_tokens_categories
 
 # Configure logging
@@ -150,26 +150,23 @@ def fetch_evm_wallet_data(wallet_address):
         unique_tokens.add(swap["bought"]["name"])
         unique_tokens.add(swap["sold"]["name"])
 
-    # Create summary data
+    # Calculate PnL using all swaps for accuracy
+    pnl_data = calculate_pnl({"swaps": swaps_data})
+    logger.debug("Calculated PnL data")
+
+    token_categories = get_tokens_categories(swaps_data)
+    logger.debug(f"Fetched categories for {len(token_categories)} tokens")
+
+    # Create summary data with both PnL and summarized swaps
     summary_data = {
         "total_swaps": len(swaps_data),
         "unique_tokens": len(unique_tokens),
         "tokens_traded": list(unique_tokens),
         "recent_swaps": swaps_data[:10],  # Only include 10 most recent swaps
+        "pnl": pnl_data,  # Include PnL calculation
+        "token_categories": token_categories,
         "timestamp": str(datetime.utcnow().isoformat()),
     }
-
-    # Get categories only for unique tokens
-    token_categories = get_tokens_categories(swaps_data[:10])  # Only get categories for recent swaps
-    summary_data["token_categories"] = token_categories
-
-    # Keep original data structure commented for reference
-    # data = {
-    #     "swaps": swaps_data,
-    #     "pnl": calculate_pnl({"swaps": swaps_data}),
-    #     "token_categories": token_categories,
-    #     "timestamp": str(datetime.utcnow().isoformat()),
-    # }
 
     logger.info(f"Completed wallet data fetch for: {wallet_address}")
     logger.debug(f"Final data: {summary_data}")

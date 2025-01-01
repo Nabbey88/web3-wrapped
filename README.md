@@ -72,7 +72,14 @@ curl -sSL https://install.python-poetry.org | python3 -
 poetry install
 ```
 4. Copy `.env.example` to `.env` and add your API keys
-5. Run the application:
+5. Run the database migration:
+```bash
+python -m scripts.db.migrate_coins
+```
+This will migrate the coin dictionary from `data/coin_dict.json` to the PostgreSQL database.
+Ensure that the `SWARMZERO_DATABASE_URL` in your `.env` file is set to the correct database URL.
+
+6. Run the application:
 ```bash
 # Interactive console mode
 poetry run python main.py
@@ -97,23 +104,6 @@ The bot responds to mentions with wallet analyses:
 2. The bot will reply with your personalized Web3 Wrapped analysis
 3. Analysis includes trading patterns, notable trades, and token preferences
 
-## Development
-
-The project structure:
-```
-web3_wrapped/
-├── tools/
-│   └── web3_data/
-│       └── v2/
-│           ├── evm_data.py     # Base chain data fetching
-│           ├── sol_data.py     # Solana chain data fetching
-│           ├── pnl_data.py     # PnL calculations
-│           └── wallet_category.py  # Token categorization
-├── bots/
-│   └── twitter/                # Twitter bot implementation
-└── utils/                      # Shared utilities
-```
-
 ## Deployment Guide
 
 ### Prerequisites
@@ -121,6 +111,7 @@ web3_wrapped/
 - Render.com account
 - API keys for Moralis and CoinGecko
 - Twitter Developer Account (if using Twitter bot)
+- PostgreSQL database
 
 ### Render.com Deployment
 
@@ -153,7 +144,14 @@ web3_wrapped/
    TWITTER_BOT_USERNAME=
    ```
 
-4. **Deploy**:
+4. **Database Migration**:
+   - After deployment, run the coin dictionary migration:
+   ```bash
+   python -m scripts.db.migrate_coins
+   ```
+   This will populate the database with necessary coin data from `data/coin_dict.json`.
+
+5. **Deploy**:
    - Click "Create Background Worker"
    - Monitor the deployment logs
    - Check worker status in Render dashboard

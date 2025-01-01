@@ -5,6 +5,8 @@ from collections import defaultdict
 
 import requests
 
+from scripts.db import coin_db
+
 # Configure logging
 log_level = os.getenv("LOG_LEVEL", "INFO")
 logging.basicConfig(
@@ -17,21 +19,28 @@ logger = logging.getLogger(__name__)
 API_URL = "https://pro-api.coingecko.com/api/v3/coins/{}"
 API_KEY = os.getenv("COINGECKO_API_KEY")  # Ensure your API key is set in environment variables
 
-coin_dict_file = "web3_wrapped/tools/web3_data/coin_dict.json"
+coin_dict_file = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), "data", "coin_dict.json"
+)
 
 
 # Function to get both coin ID and current price for a given token name
-def get_token_price_in_usd(token_name):
-    # Load the coin dictionary from JSON file to get coin ID
-    try:
-        with open(coin_dict_file, "r") as f:
-            coin_dict = json.load(f)
-    except FileNotFoundError:
-        logger.error(f"{coin_dict_file} not found. Please ensure the dictionary file exists.")
-        return None
-
-    # Get the coin ID by token name
-    coin_id = coin_dict.get(token_name)
+async def get_token_price_in_usd(token_name):
+    # Try database first for coin ID
+    if await coin_db.initialize():
+        coin_id = await coin_db.get_coin_id(token_name)
+        if coin_id:
+            logger.debug(f"Found coin ID in database for {token_name}: {coin_id}")
+        else:
+            # Fallback to file for coin ID
+            try:
+                logger.debug(f"Falling back to file lookup for {token_name}")
+                with open(coin_dict_file, "r") as f:
+                    coin_dict = json.load(f)
+                coin_id = coin_dict.get(token_name)
+            except FileNotFoundError:
+                logger.error(f"Error: {coin_dict_file} not found")
+                return None
 
     if not coin_id:
         logger.warning(f"Coin name '{token_name}' not found in CoinGecko dictionary")
