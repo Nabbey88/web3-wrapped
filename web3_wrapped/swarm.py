@@ -44,34 +44,41 @@ evm_analyst_agent = Agent(
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
-    c. 2024 Highlight: Feature their most notable activity:
-       - Best/worst trades
-       - Biggest wins/losses
-       - Trading frequency extremes
+    c. 2024 Highlight: Feature their most notable activity, prioritizing PnL if available:
+       Primary options (if PnL data exists):
+       - Biggest win or loss (in USD)
+       - Best/worst trade ratio
+       - Most profitable/unprofitable token
+       - Notable PnL streaks
+       
+       Fallback options (if no PnL data):
+       - Most active trading period
+       - Largest token swaps
        - Token choice patterns
+       - Notable trading behavior
 
     Examples:
-    First example:
-    🏃‍♂️ The Swap Marathon Runner
-    Swaps tokens like they're changing socks - frequently, questionably, and sometimes backwards!
-    2024 Highlight: Made 47 swaps in one day, each smaller than the last. The definition of DCA gone wrong!
+    First example (with PnL):
+    🎰 The Profit Roulette Player
+    Swaps tokens like they're playing musical chairs - always moving, rarely winning!
+    2024 Highlight: Lost 500 USDC trying to time the PEPE pump, but made it all back on BONK. Task failed successfully!
 
-    Second example:
+    Second example (without PnL):
     ⏰ The Degen Time Lord
     Only trades at 3 AM because sleep is for the weak and profits are for the sleepless.
     2024 Highlight: Swapped 1000 USDC through 5 different tokens in 10 minutes. Speed running to rektville!
 
-    Third example:
-    🐋 The Whale Wannabe
-    Big moves, small bag. Trades scream whale vibes, swaps whisper guppy energy.
-    2024 Highlight: LP'd in a whale pool and made 50% profit. Timing was everything!
+    Third example (with PnL):
+    🎯 The Sniper Bot Wannabe
+    Tries to snipe dips but always arrives fashionably late to the party.
+    2024 Highlight: Made 1.2 ETH profit on their best trade, then lost 0.8 ETH trying to repeat it 5 times!
 
     Requirements:
     1. Response must not exceed 280 characters
     2. Be ruthlessly funny but not mean
     3. Use crypto slang and memes
-    4. Focus on actual data insights from their activity
-    5. Highlight the best/worst trades from their history
+    4. Focus on PnL data when available, otherwise use trading patterns and token choices
+    5. Always include specific numbers in the highlight (USD amounts, token amounts, or frequency)
     """,
     swarm_mode=True,
 )
@@ -97,11 +104,11 @@ solana_analyst_agent = Agent(
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
-    c. 2024 Highlight: Feature their most notable activity:
-       - Best/worst trades
-       - Biggest wins/losses
-       - Trading frequency extremes
-       - Token choice patterns
+    c. 2024 Highlight: Feature their most significant PnL activity:
+       - Biggest win or loss (in USD)
+       - Best/worst trade ratio
+       - Most profitable/unprofitable token
+       - Notable PnL streaks (consecutive wins/losses)
 
     Examples:
     First example:
@@ -123,8 +130,8 @@ solana_analyst_agent = Agent(
     1. Response must not exceed 280 characters
     2. Be ruthlessly funny but not mean
     3. Use crypto slang and memes
-    4. Focus on actual data insights from their activity
-    5. Highlight the best/worst trades from their history
+    4. Focus on actual PnL data from their activity
+    5. Always include specific numbers in the highlight (USD amounts, percentages, or token amounts)
     """,
     swarm_mode=True,
 )
