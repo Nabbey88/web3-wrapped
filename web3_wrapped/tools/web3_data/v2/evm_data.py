@@ -105,6 +105,8 @@ def fetch_swaps_evm(wallet_address):
             for swap in new_swaps:
                 filtered_swap = {
                     "pairLabel": swap.get("pairLabel", ""),
+                    "baseToken": swap.get("baseToken", ""),
+                    "quoteToken": swap.get("quoteToken", ""),
                     "bought": {
                         "name": swap.get("bought", {}).get("name", ""),
                         "amount": swap.get("bought", {}).get("amount", 0),
