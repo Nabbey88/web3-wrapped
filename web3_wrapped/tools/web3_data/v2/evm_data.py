@@ -98,28 +98,8 @@ def fetch_swaps_evm(wallet_address):
             data = response.json()
 
             logger.debug(f"Received swap data: {data}")
-            new_swaps = data.get("result", [])
-
-            # Filter only essential fields
-            filtered_swaps = []
-            for swap in new_swaps:
-                filtered_swap = {
-                    "pairLabel": swap.get("pairLabel", ""),
-                    "baseToken": swap.get("baseToken", ""),
-                    "quoteToken": swap.get("quoteToken", ""),
-                    "bought": {
-                        "name": swap.get("bought", {}).get("name", ""),
-                        "amount": swap.get("bought", {}).get("amount", 0),
-                    },
-                    "sold": {
-                        "name": swap.get("sold", {}).get("name", ""),
-                        "amount": swap.get("sold", {}).get("amount", 0),
-                    },
-                }
-                filtered_swaps.append(filtered_swap)
-
-            swaps.extend(filtered_swaps)
-            logger.debug(f"Added {len(filtered_swaps)} swaps to the list")
+            swaps.extend(data.get("result", []))
+            logger.debug(f"Added {len(data.get('result', []))} swaps to the list")
 
             cursor = data.get("cursor")
             if not cursor:

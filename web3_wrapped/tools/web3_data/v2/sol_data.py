@@ -129,10 +129,12 @@ def fetch_swaps_solana(wallet_address):
                     "bought": {
                         "name": swap.get("bought", {}).get("name", ""),
                         "amount": swap.get("bought", {}).get("amount", 0),
+                        "address": swap.get("bought", {}).get("address", ""),
                     },
                     "sold": {
                         "name": swap.get("sold", {}).get("name", ""),
                         "amount": swap.get("sold", {}).get("amount", 0),
+                        "address": swap.get("sold", {}).get("address", ""),
                     },
                 }
                 filtered_swaps.append(filtered_swap)
