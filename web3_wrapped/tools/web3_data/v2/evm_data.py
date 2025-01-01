@@ -130,7 +130,7 @@ async def fetch_evm_wallet_data(wallet_address):
     pnl_data = await calculate_pnl({"swaps": swaps_data})
     logger.debug("Calculated PnL data")
 
-    token_categories = await get_tokens_categories({"swaps": swaps_data})
+    token_categories = await get_tokens_categories(swaps_data)
     logger.debug(f"Fetched categories for {len(token_categories)} tokens")
 
     # Create summary data with both PnL and summarized swaps

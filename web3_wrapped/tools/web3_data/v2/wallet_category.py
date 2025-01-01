@@ -18,9 +18,7 @@ logger = logging.getLogger(__name__)
 API_URL = "https://pro-api.coingecko.com/api/v3/coins/{}"
 API_KEY = os.getenv("COINGECKO_API_KEY")  # Ensure your API key is set in environment variables
 
-coin_dict_file = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), "data", "coin_dict.json"
-)
+coin_dict_file = "data/coin_dict.json"
 
 
 # Function to read the coin dictionary and get the id by name
@@ -60,10 +58,10 @@ def get_coin_data(coin_id):
         return None, None
 
 
-def get_token_details(token_name):
+async def get_token_details(token_name):
     try:
         # Get coin ID
-        coin_id = get_coin_id_by_name(token_name)
+        coin_id = await get_coin_id_by_name(token_name)
         if not coin_id:
             logger.warning(f"Coin with name {token_name} not found in the coingecko token id list.")
             return None
@@ -133,7 +131,7 @@ async def get_tokens_categories(swaps_data):
         sold_token = swap.get("sold", {}).get("name")
         if sold_token and sold_token not in processed_tokens:
             processed_tokens.add(sold_token)  # Mark as processed
-            token_details = get_token_details(sold_token)
+            token_details = await get_token_details(sold_token)
             if token_details and token_details.get("categories"):  # Only add if we got categories
                 token_categories[sold_token] = token_details["categories"]
                 logger.debug(f"Added categories for sold token: {sold_token}")

@@ -19,9 +19,7 @@ logger = logging.getLogger(__name__)
 API_URL = "https://pro-api.coingecko.com/api/v3/coins/{}"
 API_KEY = os.getenv("COINGECKO_API_KEY")  # Ensure your API key is set in environment variables
 
-coin_dict_file = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), "data", "coin_dict.json"
-)
+coin_dict_file = "data/coin_dict.json"
 
 
 # Function to get both coin ID and current price for a given token name

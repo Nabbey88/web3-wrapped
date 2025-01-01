@@ -45,6 +45,7 @@ evm_analyst_agent = Agent(
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
     c. 2024 Highlight: Feature their most notable activity:
+       - Wallet PnL data
        - Best/worst trades
        - Biggest wins/losses
        - Trading frequency extremes
@@ -98,6 +99,7 @@ solana_analyst_agent = Agent(
        - Notable patterns or FOMO moments
        - Poor timing or questionable decisions
     c. 2024 Highlight: Feature their most notable activity:
+       - Wallet PnL data
        - Best/worst trades
        - Biggest wins/losses
        - Trading frequency extremes
