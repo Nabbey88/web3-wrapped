@@ -85,11 +85,10 @@ def fetch_swaps_evm(wallet_address):
     url = f"{EVM_BASE_URL}/{wallet_address}/swaps?chain=base&fromDate=1704067200&order=DESC"
     swaps = []
     cursor = None
-    max_swaps = 100  # Limit to 100 most recent swaps
 
     logger.info(f"Fetching EVM swaps for wallet: {wallet_address}")
 
-    while True and len(swaps) < max_swaps:
+    while True:
         try:
             current_url = f"{url}&cursor={cursor}" if cursor else url
             logger.debug(f"Fetching swaps with URL: {current_url}")
@@ -120,11 +119,6 @@ def fetch_swaps_evm(wallet_address):
             swaps.extend(filtered_swaps)
             logger.debug(f"Added {len(filtered_swaps)} swaps to the list")
 
-            if len(swaps) >= max_swaps:
-                logger.info(f"Reached max swaps limit of {max_swaps}")
-                swaps = swaps[:max_swaps]
-                break
-
             cursor = data.get("cursor")
             if not cursor:
                 logger.debug("No more pages to fetch")
@@ -138,7 +132,7 @@ def fetch_swaps_evm(wallet_address):
     return swaps
 
 
-def fetch_evm_wallet_data(wallet_address):
+async def fetch_evm_wallet_data(wallet_address):
     logger.info(f"Starting EVM wallet data fetch for: {wallet_address}")
 
     swaps_data = fetch_swaps_evm(wallet_address)
@@ -151,10 +145,10 @@ def fetch_evm_wallet_data(wallet_address):
         unique_tokens.add(swap["sold"]["name"])
 
     # Calculate PnL using all swaps for accuracy
-    pnl_data = calculate_pnl({"swaps": swaps_data})
+    pnl_data = await calculate_pnl({"swaps": swaps_data})
     logger.debug("Calculated PnL data")
 
-    token_categories = get_tokens_categories(swaps_data)
+    token_categories = await get_tokens_categories({"swaps": swaps_data})
     logger.debug(f"Fetched categories for {len(token_categories)} tokens")
 
     # Create summary data with both PnL and summarized swaps

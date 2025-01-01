@@ -82,7 +82,7 @@ def get_token_details(token_name):
         return None
 
 
-def get_tokens_categories(swaps_data):
+async def get_tokens_categories(swaps_data):
     """
     Extract token categories from swap transaction data.
 
@@ -124,7 +124,7 @@ def get_tokens_categories(swaps_data):
         bought_token = swap.get("bought", {}).get("name")
         if bought_token and bought_token not in processed_tokens:
             processed_tokens.add(bought_token)  # Mark as processed
-            token_details = get_token_details(bought_token)
+            token_details = await get_token_details(bought_token)
             if token_details and token_details.get("categories"):  # Only add if we got categories
                 token_categories[bought_token] = token_details["categories"]
                 logger.debug(f"Added categories for bought token: {bought_token}")

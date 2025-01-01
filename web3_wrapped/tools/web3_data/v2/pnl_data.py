@@ -27,6 +27,7 @@ coin_dict_file = os.path.join(
 # Function to get both coin ID and current price for a given token name
 async def get_token_price_in_usd(token_name):
     # Try database first for coin ID
+    coin_id = None
     if await coin_db.initialize():
         coin_id = await coin_db.get_coin_id(token_name)
         if coin_id:
@@ -61,7 +62,7 @@ async def get_token_price_in_usd(token_name):
         return None
 
 
-def calculate_pnl(swaps_data):
+async def calculate_pnl(swaps_data):
     """Calculate profit and loss metrics from swap transaction data.
 
     Args:
@@ -150,58 +151,47 @@ def calculate_pnl(swaps_data):
 
                 # 3. Process transactions for the current pairLabel
                 for swap in swaps_data["swaps"]:
-                    try:
-                        if swap.get("pairLabel") != pair_label:
-                            continue
-
-                        base_token = swap.get("baseToken")
-                        quote_token = swap.get("quoteToken")
-
-                        if not all([base_token, quote_token, swap.get("bought"), swap.get("sold")]):
-                            logger.warning(f"Missing required fields in swap for pair {pair_label}")
-                            errors.append(f"Missing required fields in swap for pair {pair_label}")
-                            continue
-
-                        # Safely extract token names
-                        bought_data = swap.get("bought", {})
-                        sold_data = swap.get("sold", {})
-
-                        base_token_name = (
-                            bought_data.get("name")
-                            if base_token == bought_data.get("address")
-                            else sold_data.get("name")
-                        )
-                        quote_token_name = (
-                            bought_data.get("name")
-                            if quote_token == bought_data.get("address")
-                            else sold_data.get("name")
-                        )
-
-                        if not all([base_token_name, quote_token_name]):
-                            logger.warning(f"Could not determine token names for pair {pair_label}")
-                            errors.append(f"Could not determine token names for pair {pair_label}")
-                            continue
-
-                        # Safely convert amounts to float
-                        try:
-                            bought_amount = float(bought_data.get("amount", 0))
-                            sold_amount = float(sold_data.get("amount", 0))
-                        except (ValueError, TypeError):
-                            logger.warning(f"Invalid amount format in swap for pair {pair_label}")
-                            errors.append(f"Invalid amount format in swap for pair {pair_label}")
-                            continue
-
-                        if swap.get("transactionType") == "buy":
-                            net_bought[base_token_name] += bought_amount
-                            net_sold[quote_token_name] += sold_amount
-                        elif swap.get("transactionType") == "sell":
-                            net_bought[quote_token_name] += bought_amount
-                            net_sold[base_token_name] += sold_amount
-
-                    except Exception as e:
-                        logger.error(f"Error processing swap in pair {pair_label}: {str(e)}")
-                        errors.append(f"Error processing swap in pair {pair_label}: {str(e)}")
+                    if swap.get("pairLabel") != pair_label:
                         continue
+
+                    base_token = swap.get("baseToken")
+                    quote_token = swap.get("quoteToken")
+
+                    if not all([base_token, quote_token, swap.get("bought"), swap.get("sold")]):
+                        logger.warning(f"Missing required fields in swap for pair {pair_label}")
+                        errors.append(f"Missing required fields in swap for pair {pair_label}")
+                        continue
+
+                    # Safely extract token names
+                    bought_data = swap.get("bought", {})
+                    sold_data = swap.get("sold", {})
+
+                    base_token_name = (
+                        bought_data.get("name") if base_token == bought_data.get("address") else sold_data.get("name")
+                    )
+                    quote_token_name = (
+                        bought_data.get("name") if quote_token == bought_data.get("address") else sold_data.get("name")
+                    )
+
+                    if not all([base_token_name, quote_token_name]):
+                        logger.warning(f"Could not determine token names for pair {pair_label}")
+                        errors.append(f"Could not determine token names for pair {pair_label}")
+                        continue
+
+                    try:
+                        bought_amount = float(bought_data.get("amount", 0))
+                        sold_amount = float(sold_data.get("amount", 0))
+                    except (ValueError, TypeError):
+                        logger.warning(f"Invalid amount format in swap for pair {pair_label}")
+                        errors.append(f"Invalid amount format in swap for pair {pair_label}")
+                        continue
+
+                    if swap.get("transactionType") == "buy":
+                        net_bought[base_token_name] += bought_amount
+                        net_sold[quote_token_name] += sold_amount
+                    elif swap.get("transactionType") == "sell":
+                        net_bought[quote_token_name] += bought_amount
+                        net_sold[base_token_name] += sold_amount
 
                 # 4. Calculate the net balance of each token
                 net_balance = {}
@@ -211,7 +201,7 @@ def calculate_pnl(swaps_data):
                 # 5. Calculate the total USD value of the net balances
                 net_balance_usd_value = {}
                 for token, balance in net_balance.items():
-                    token_price_usd = get_token_price_in_usd(token)
+                    token_price_usd = await get_token_price_in_usd(token)
                     if token_price_usd is None:
                         logger.warning(f"Could not fetch price for token: {token}")
                         errors.append(f"Could not fetch price for token: {token}")
@@ -240,29 +230,24 @@ def calculate_pnl(swaps_data):
         logger.info(f"Total PnL calculated: ${total_pnl:.2f}")
 
         # 8. Find the highest and lowest pairwise PnLs
-        best_trade = max(pairwise_pnls, key=pairwise_pnls.get, default=None) if pairwise_pnls else None
-        worst_trade = min(pairwise_pnls, key=pairwise_pnls.get, default=None) if pairwise_pnls else None
-
-        if best_trade:
-            logger.info(f"Best trade: {best_trade} (${pairwise_pnls[best_trade]:.2f})")
-        if worst_trade:
-            logger.info(f"Worst trade: {worst_trade} (${pairwise_pnls[worst_trade]:.2f})")
+        best_trade = max(pairwise_pnls.items(), key=lambda x: x[1], default=(None, None))
+        worst_trade = min(pairwise_pnls.items(), key=lambda x: x[1], default=(None, None))
 
         return {
+            "error": "; ".join(errors) if errors else None,
             "total_pnl": total_pnl,
             "token_pnls": dict(token_pnls),
             "pairwise_pnls": dict(pairwise_pnls),
-            "best_trade": best_trade,
-            "worst_trade": worst_trade,
-            "best_trade_pnl": pairwise_pnls.get(best_trade, None),
-            "worst_trade_pnl": pairwise_pnls.get(worst_trade, None),
-            "errors": errors if errors else None,
+            "best_trade": best_trade[0],
+            "worst_trade": worst_trade[0],
+            "best_trade_pnl": best_trade[1],
+            "worst_trade_pnl": worst_trade[1],
         }
 
     except Exception as e:
-        logger.error(f"Fatal error in calculate_pnl: {str(e)}")
+        logger.error(f"Error in PnL calculation: {str(e)}")
         return {
-            "error": f"Fatal error in calculate_pnl: {str(e)}",
+            "error": str(e),
             "total_pnl": 0,
             "token_pnls": {},
             "pairwise_pnls": {},
