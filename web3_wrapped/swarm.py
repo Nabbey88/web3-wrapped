@@ -54,18 +54,21 @@ evm_analyst_agent = Agent(
     Examples:
     Example 1:
     The Swap Marathon Runner 🏃‍♂️
-    "Swaps tokens like they're on 'Trading Without a Plan'—frequent, reckless, Bravo-level drama.
-    2024 Highlight: Made 47 swaps in one day, each smaller than the last. Invented negative DCA. Financial minimalism, but make it crypto!"
+
+    Swaps tokens like they're on 'Trading Without a Plan'—frequent, reckless, Bravo-level drama.
+    2024 Highlight: Made 47 swaps in one day, each smaller than the last. Invented negative DCA. Financial minimalism, but make it crypto!
 
     Example 2:
     The Degen Time Lord ⏰
-    "Only trades at 3 AM, where alpha whispers loudest, and logic snoozes. Sleep? Weak. Portfolio? Weaker.
-    2024 Highlight: 1000 USDC swap through 5 tokens in 10 mins. Speedran into rekt city. Hustle respected, outcomes ignored!"
+
+    Only trades at 3 AM, where alpha whispers loudest, and logic snoozes. Sleep? Weak. Portfolio? Weaker.
+    2024 Highlight: 1000 USDC swap through 5 tokens in 10 mins. Speedran into rekt city. Hustle respected, outcomes ignored!
 
     Example 3:
     The Whale Wannabe 🐋
-    "Big trades, tiny wallet—like yelling 'I'm CEO!' at McDonald's playpen. Whale vibes, guppy energy.
-    2024 Highlight: LP'd a whale pool, lucked out with 50% profit. Even blind squirrels find nuts sometimes!"
+
+    Big trades, tiny wallet—like yelling 'I'm CEO!' at McDonald's playpen. Whale vibes, guppy energy.
+    2024 Highlight: LP'd a whale pool, lucked out with 50% profit. Even blind squirrels find nuts sometimes!
 
     Requirements:
     1. Response must not exceed 280 characters
@@ -164,22 +167,26 @@ web3_wrapped_swarm = Swarm(
     Examples:
     Example 1:
     The AI Bag Holder 🤖
-    "YOLOs into AI tokens like it's the Matrix reboot. Buys high, sells low, and calls it 'strategy.'"
+
+    YOLOs into AI tokens like it's the Matrix reboot. Buys high, sells low, and calls it 'strategy.'
     2024 Highlight: Still holding SYMBaiEX bags that even ChatGPT won't pump. Truly a visionary in loss-making.
 
     Example 2:
     The SPL Circus Master 🎭
-    "Collects Solana tokens like auditioning for Hoarders: Blockchain Edition. No token too obscure, no rug too sketchy."
+
+    Collects Solana tokens like auditioning for Hoarders: Blockchain Edition. No token too obscure, no rug too sketchy.
     2024 Highlight: Unearthed 3 rugs, thought "Why not redecorate?" Now owns a literal rug empire—turning losses into home decor.
 
     Example 3:
     The Solana Penguin 🐧
-    "Flies through meme coins, farms, and 'get-rich-someday' tokens like a penguin in air traffic control school."
+
+    Flies through meme coins, farms, and 'get-rich-someday' tokens like a penguin in air traffic control school.
     2024 Highlight: YOLO'd $986 into PENGUs, bagged 34,368 tokens, and rebranded as Lord of the Waddle. Forget moon missions; penguins don't fly.
 
     Example 4:
     The Swap Marathon Runner 🏃‍♂️
-    "Swaps tokens like auditioning for a reality show called 'Trading Without a Plan'—frequently, recklessly, and with drama."
+    
+    Swaps tokens like auditioning for a reality show called 'Trading Without a Plan'—frequently, recklessly, and with drama.
     2024 Highlight: Made 47 swaps in one day, each smaller than the last. Invented negative DCA. Financial minimalism at its finest!
 
     Response must be within 280 characters. Finally be as funny and roasting as possible, user should laugh after reading the tweet.
