@@ -93,7 +93,6 @@ async def calculate_pnl(swaps_data):
         dict: Dictionary containing PnL metrics:
             {
                 "total_pnl": float,        # Total profit/loss across all trades
-                "token_pnls": dict,        # PnL broken down by token
                 "pairwise_pnls": dict,     # PnL broken down by trading pair
                 "best_trade": dict,        # Details of most profitable trade
                 "worst_trade": dict,       # Details of least profitable trade
@@ -113,7 +112,7 @@ async def calculate_pnl(swaps_data):
             return {
                 "error": "Invalid or empty swaps data",
                 "total_pnl": 0,
-                "token_pnls": {},
+                # "token_pnls": {},
                 "pairwise_pnls": {},
                 "best_trade": None,
                 "worst_trade": None,
@@ -130,7 +129,7 @@ async def calculate_pnl(swaps_data):
             return {
                 "error": "No valid pair labels found",
                 "total_pnl": 0,
-                "token_pnls": {},
+                # "token_pnls": {},
                 "pairwise_pnls": {},
                 "best_trade": None,
                 "worst_trade": None,
@@ -142,7 +141,7 @@ async def calculate_pnl(swaps_data):
 
         # 2. Process each unique pairLabel
         total_pnl = 0
-        token_pnls = defaultdict(float)
+        # token_pnls = defaultdict(float)
         pairwise_pnls = defaultdict(float)
         errors = []
 
@@ -211,7 +210,7 @@ async def calculate_pnl(swaps_data):
                         continue
                     try:
                         net_balance_usd_value[token] = balance * float(token_price_usd)
-                        token_pnls[token] += net_balance_usd_value[token]
+                        # token_pnls[token] += net_balance_usd_value[token]
                         logger.debug(f"Calculated PnL for {token}: ${net_balance_usd_value[token]:.2f}")
                     except (ValueError, TypeError):
                         logger.warning(f"Invalid price format for token: {token}")
@@ -238,7 +237,7 @@ async def calculate_pnl(swaps_data):
 
         return {
             "total_pnl": total_pnl,
-            "token_pnls": dict(token_pnls),
+            # "token_pnls": dict(token_pnls),
             "pairwise_pnls": dict(pairwise_pnls),
             "best_trade": best_trade,
             "worst_trade": worst_trade,
@@ -252,7 +251,7 @@ async def calculate_pnl(swaps_data):
         return {
             "error": str(e),
             "total_pnl": 0,
-            "token_pnls": {},
+            # "token_pnls": {},
             "pairwise_pnls": {},
             "best_trade": None,
             "worst_trade": None,
