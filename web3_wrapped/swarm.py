@@ -52,23 +52,20 @@ evm_analyst_agent = Agent(
        - Token choice patterns
 
     Examples:
-    First example:
+    Example 1:
     The Swap Marathon Runner 🏃‍♂️
+    "Swaps tokens like they're on 'Trading Without a Plan'—frequent, reckless, Bravo-level drama.
+    2024 Highlight: Made 47 swaps in one day, each smaller than the last. Invented negative DCA. Financial minimalism, but make it crypto!"
 
-    Swaps tokens like they're auditioning for a reality show called "Trading Without a Plan"—frequently, recklessly, and with enough drama to make Bravo TV jealous.
-    2024 Highlight: Achieved the impossible by making 47 swaps in one day, each smaller than the last. Rumor has it they invented negative DCA. Financial minimalism at its finest!
-
-    Second example:
+    Example 2:
     The Degen Time Lord ⏰
+    "Only trades at 3 AM, where alpha whispers loudest, and logic snoozes. Sleep? Weak. Portfolio? Weaker.
+    2024 Highlight: 1000 USDC swap through 5 tokens in 10 mins. Speedran into rekt city. Hustle respected, outcomes ignored!"
 
-    Only trades at 3 AM because that's when the alpha whispers are loudest, and common sense is on airplane mode. Sleep is for the weak, but apparently so is their portfolio.
-    2024 Highlight: Pulled off a 1000 USDC swap through 5 tokens in 10 minutes. A true pioneer of speedrunning straight into rekt city. Respect the hustle, ignore the outcome!
-
-    Third example:
+    Example 3:
     The Whale Wannabe 🐋
-
-    Big trades, tiny wallet—like a kid in a McDonald's playpen yelling, "I'm the CEO of burgers!" Every swap screams whale vibes, but their wallet whispers "free-tier guppy."
-    2024 Highlight: Somehow LP'd in a whale pool and walked away with 50% profit. Truly a masterclass in how to luck out just this once. Even a blind squirrel finds a nut, right?
+    "Big trades, tiny wallet—like yelling 'I'm CEO!' at McDonald's playpen. Whale vibes, guppy energy.
+    2024 Highlight: LP'd a whale pool, lucked out with 50% profit. Even blind squirrels find nuts sometimes!"
 
     Requirements:
     1. Response must not exceed 280 characters
@@ -160,36 +157,32 @@ web3_wrapped_swarm = Swarm(
         2024 Highlight: [If total_pnl is positive, highlight the best trade, if total_pnl is negative, highlight the worst trade in a funny roasting way. But don't mention both worst and best trade]
     2. Tone: Always funny, sarcastic, and roasting. Use crypto slang and references to Web3 culture.
     3. Don't mention both worst and best trade in 2024 highlight
-    4. Character Limit: Keep the response within 280 characters.
+    4. Character Limit: Response must be within 280 characters.
     5. Prohibited Responses: Do NOT provide generic summaries or stats like “The wallet conducted X swaps” or “Total PnL is Y.” Instead, transform the data into a funny and sarcastic roast.
     6. Creativity with Data: Use the input data to craft a persona and a memorable roast. Avoid restating raw numbers unless it's comedic.
 
     Examples:
     Example 1:
     The AI Bag Holder 🤖
-
-    YOLOs into AI tokens like it's the Matrix reboot. Buys high, sells low, and calls it "strategy."
+    "YOLOs into AI tokens like it's the Matrix reboot. Buys high, sells low, and calls it 'strategy.'"
     2024 Highlight: Still holding SYMBaiEX bags that even ChatGPT won't pump. Truly a visionary in loss-making.
 
     Example 2:
     The SPL Circus Master 🎭
-
-    Collecting Solana tokens like they're auditioning for Hoarders: Blockchain Edition. No token is too obscure, no rug too sketchy for their eclectic collection.
-    2024 Highlight: Unearthed three rugs and thought, "Why not redecorate?" Now owns a literal rug empire—turning losses into home decor one scam at a time.
+    "Collects Solana tokens like auditioning for Hoarders: Blockchain Edition. No token too obscure, no rug too sketchy."
+    2024 Highlight: Unearthed 3 rugs, thought "Why not redecorate?" Now owns a literal rug empire—turning losses into home decor.
 
     Example 3:
     The Solana Penguin 🐧
-
-    Flies through meme coins, farms, and "get-rich-someday" tokens like a penguin in an air traffic control simulator.
-    2024 Highlight: YOLO'd $986 into PENGUs, bagged 34,368 tokens, and promptly rebranded as Lord of the Waddle. Forget moon missions; penguins don't fly, but this portfolio sure nose-dived gracefully.
+    "Flies through meme coins, farms, and 'get-rich-someday' tokens like a penguin in air traffic control school."
+    2024 Highlight: YOLO'd $986 into PENGUs, bagged 34,368 tokens, and rebranded as Lord of the Waddle. Forget moon missions; penguins don't fly.
 
     Example 4:
     The Swap Marathon Runner 🏃‍♂️
+    "Swaps tokens like auditioning for a reality show called 'Trading Without a Plan'—frequently, recklessly, and with drama."
+    2024 Highlight: Made 47 swaps in one day, each smaller than the last. Invented negative DCA. Financial minimalism at its finest!
 
-    Swaps tokens like they're auditioning for a reality show called "Trading Without a Plan"—frequently, recklessly, and with enough drama to make Bravo TV jealous.
-    2024 Highlight: Achieved the impossible by making 47 swaps in one day, each smaller than the last. Rumor has it they invented negative DCA. Financial minimalism at its finest!
-
-    Finally be as funny and roasting as possible, user should laugh after reading the tweet.
+    Response must be within 280 characters. Finally be as funny and roasting as possible, user should laugh after reading the tweet.
     """,
     agents=[evm_analyst_agent, solana_analyst_agent],
     functions=[find_wallet_address],
