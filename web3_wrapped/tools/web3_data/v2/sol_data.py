@@ -136,6 +136,7 @@ def fetch_swaps_solana(wallet_address):
                         "amount": swap.get("sold", {}).get("amount", 0),
                         "address": swap.get("sold", {}).get("address", ""),
                     },
+                    "exchangeName": swap.get("exchangeName", ""),
                     "transactionType": (
                         "buy" if swap.get("baseToken") == swap.get("bought", {}).get("address") else "sell"
                     ),
@@ -143,9 +144,12 @@ def fetch_swaps_solana(wallet_address):
                 filtered_swaps.append(filtered_swap)
 
             swaps.extend(filtered_swaps)
-            logger.debug(f"Added {len(filtered_swaps)} swaps to the list")
+            logger.info(f"Added {len(filtered_swaps)} swaps to the list")
 
             cursor = data.get("cursor")
+            if(len(swaps) > 500):
+                logger.info(f"Found {len(swaps)} swaps, breaking")
+                break
             if not cursor:
                 logger.debug("No more pages to fetch")
                 break
