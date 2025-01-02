@@ -226,7 +226,7 @@ class Web3WrappedTwitterBot:
             logger.info("Making API request (create_tweet - analysis response)")
             try:
                 response = self.client.create_tweet(
-                    text=response_text,
+                    text=analysis,
                     in_reply_to_tweet_id=tweet.id,
                 )
                 logger.info(f"Posted tweet: {response['data']['id']}")
