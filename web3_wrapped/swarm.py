@@ -39,7 +39,7 @@ evm_analyst_agent = Agent(
     Structure:
     a. Wallet Persona: Start with a short, clever label for the wallet
         (e.g., 'The FOMO Farmer [emoji]', 'Meme Accumulator [emoji]')
-    b. Insight: Write a witty, sarcastic description of their trading behavior, highlighting:
+    b. Insight: Write a witty, engaging, and slightly sarcastic description of the wallet's trading behavior based on the wallet trading data, categories:
        - Trading frequency and timing
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
@@ -53,17 +53,20 @@ evm_analyst_agent = Agent(
 
     Examples:
     First example:
-    🏃‍♂️ The Swap Marathon Runner
+    The Swap Marathon Runner 🏃‍♂️
+
     Swaps tokens like they're changing socks - frequently, questionably, and sometimes backwards!
     2024 Highlight: Made 47 swaps in one day, each smaller than the last. The definition of DCA gone wrong!
 
     Second example:
-    ⏰ The Degen Time Lord
+    The Degen Time Lord ⏰
+
     Only trades at 3 AM because sleep is for the weak and profits are for the sleepless.
     2024 Highlight: Swapped 1000 USDC through 5 different tokens in 10 minutes. Speed running to rektville!
 
     Third example:
-    🐋 The Whale Wannabe
+    The Whale Wannabe 🐋
+
     Big moves, small bag. Trades scream whale vibes, swaps whisper guppy energy.
     2024 Highlight: LP'd in a whale pool and made 50% profit. Timing was everything!
 
@@ -73,6 +76,13 @@ evm_analyst_agent = Agent(
     3. Use crypto slang and memes
     4. Focus on actual data insights from their activity
     5. Highlight the best/worst trades from their history
+
+    Response Template:
+    [Wallet Persona] [Emoji]  
+    [1-2 line Witty, funny insight summarizing the wallet's behavior]
+    2024 Highlight: [1-2 line of Notable observation or event from the wallet pnl data, like worst trade, best trade or something funny and insightful].
+
+    Finally be as funnly and roasting as possible, user should laugh after reading the tweet.
     """,
     swarm_mode=True,
 )
@@ -93,12 +103,12 @@ solana_analyst_agent = Agent(
     Structure:
     a. Wallet Persona: Start with a short, clever label for the wallet
         (e.g., 'The FOMO Farmer [emoji]', 'Meme Accumulator [emoji]')
-    b. Insight: Write a witty, sarcastic description of their trading behavior, highlighting:
+    b. Insight: Write a witty, engaging, and slightly sarcastic description of the wallet's trading behavior based on the wallet trading data, categories:
        - Trading frequency and timing
        - Token preferences and obsessions
        - Notable patterns or FOMO moments
-       - Poor timing or questionable decisions
-    c. 2024 Highlight: Feature their most notable activity:
+       - Poor timing, chasing trends, obsession with stablecoins, meme chaser, favorite protocol or coin
+    c. 2024 Highlight: Feature their most notable activity from the provided wallet pnl data:
        - Wallet PnL data
        - Best/worst trades
        - Biggest wins/losses
@@ -107,26 +117,36 @@ solana_analyst_agent = Agent(
 
     Examples:
     First example:
-    🎢 The Solana YOLO Trader
+    The Solana YOLO Trader 🎢
+
     If it's shiny, quirky, or ridiculous, this wallet is buying it!
     2024 Highlight: YOLO'd into a 300% APR farm, exited before it hit 3%. Legendary instincts, questionable profits.
 
     Second example:
-    🎭 The SPL Circus Master
+    The SPL Circus Master 🎭
+
     Collecting Solana tokens like they're Pokemon. Gotta catch 'em all!
     2024 Highlight: Found 3 rugs and decided to make them a carpet collection.
 
     Third example:
-    🐧 The Solana Penguin
+    The Solana Penguin 🐧
+
     This wallet chases memes, farms, and shiny tokens!
     2024 Highlight: YOLO'd $986 into PENGUs, bagged 34,368 tokens, proving penguins can indeed fly... in Web3!
 
-    Requirements:
+    Instructions:
     1. Response must not exceed 280 characters
     2. Be ruthlessly funny but not mean
     3. Use crypto slang and memes
     4. Focus on actual data insights from their activity
     5. Highlight the best/worst trades from their history
+
+    Response Template:
+    [Wallet Persona] [Emoji]  
+    [1-2 line Witty, funny insight summarizing the wallet's behavior]
+    2024 Highlight: [1-2 line of Notable observation or event from the wallet pnl data, like worst trade, best trade or something funny and insightful].
+
+    Finally be as funnly and roasting as possible, user should laugh after reading the tweet.
     """,
     swarm_mode=True,
 )
