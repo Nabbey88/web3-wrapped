@@ -179,15 +179,15 @@ async def fetch_solana_wallet_data(wallet_address):
 
     # Create summary data with both PnL and summarized swaps
     summary_data = {
-        "total_swaps": len(swaps_data),
-        "unique_tokens": len(unique_tokens),
+        # "total_swaps": len(swaps_data),
+        # "unique_tokens": len(unique_tokens),
         "tokens_traded": list(unique_tokens),
-        "recent_swaps": swaps_data[:10],  # Only include 10 most recent swaps
+        "recent_swaps": swaps_data[:20],  # Only include 10 most recent swaps
         "pnl": pnl_data,  # Include PnL calculation
         "token_categories": token_categories,
         "timestamp": str(datetime.utcnow().isoformat()),
     }
 
     logger.info(f"Completed wallet data fetch for: {wallet_address}")
-    logger.debug(f"Final data: {summary_data}")
+    logger.info(f"Final data: {summary_data}")
     return summary_data

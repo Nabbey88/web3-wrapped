@@ -128,13 +128,6 @@ solana_analyst_agent = Agent(
     Flies through meme coins, farms, and “get-rich-someday” tokens like a penguin in an air traffic control simulator.
     2024 Highlight: YOLO’d $986 into PENGUs, bagged 34,368 tokens, and promptly rebranded as Lord of the Waddle. Forget moon missions; penguins don’t fly, but this portfolio sure nose-dived gracefully.
 
-    Instructions:
-    1. Response must not exceed 280 characters
-    2. Be ruthlessly funny and roast the user
-    3. Use crypto slang and memes
-    4. Focus on actual data insights from their activity
-    5. Highlight the best/worst trades from their history
-
     Finally be as funny and roasting as possible, user should laugh after reading the tweet.
     """,
     swarm_mode=True,
@@ -158,11 +151,6 @@ web3_wrapped_swarm = Swarm(
     Requirements:
     1. Only use ONE agent based on address type
     2. Do not combine or modify the agent's response
-    3. Ensure the response follows this format:
-       {Clever Wallet Persona} {Emoji}
-       {1-2 line Witty Insight}
-       2024 Highlight: {Notable Observation}
-    4. Keep character limit under 280
     """,
     agents=[evm_analyst_agent, solana_analyst_agent],
     functions=[find_wallet_address],
