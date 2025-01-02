@@ -26,25 +26,30 @@ coin_dict_file = "data/coin_dict.json"
 async def get_token_price_in_usd(token_name):
     # Try database first for coin ID
     coin_id = None
-    if await coin_db.initialize():
-        coin_id = await coin_db.get_coin_id(token_name)
-        if coin_id:
-            logger.debug(f"Found coin ID in database for {token_name}: {coin_id}")
-        else:
-            # Fallback to file for coin ID
-            try:
-                logger.debug(f"Falling back to file lookup for {token_name}")
-                with open(coin_dict_file, "r") as f:
-                    coin_dict = json.load(f)
-                coin_id = coin_dict.get(token_name)
-            except FileNotFoundError:
-                logger.error(f"Error: {coin_dict_file} not found")
-                return None
+    try:
+        if await coin_db.initialize():
+            coin_id = await coin_db.get_coin_id(token_name)
+            if coin_id:
+                logger.debug(f"Found coin ID in database for {token_name}: {coin_id}")
+    except Exception as e:
+        logger.error(f"Database lookup failed for {token_name}: {str(e)}")
+        # Continue to file fallback
 
     if not coin_id:
-        logger.warning(f"Coin name '{token_name}' not found in CoinGecko dictionary")
-        return None
+        # Fallback to file for coin ID
+        try:
+            logger.debug(f"Falling back to file lookup for {token_name}")
+            with open(coin_dict_file, "r") as f:
+                coin_dict = json.load(f)
+            coin_id = coin_dict.get(token_name)
+        except FileNotFoundError:
+            logger.error(f"Error: {coin_dict_file} not found")
 
+        if not coin_id:
+            logger.warning(f"Coin name '{token_name}' not found in CoinGecko dictionary")
+            return None
+
+    logger.debug(f"Fetching price for {token_name} with coin ID: {coin_id}")
     # Get the coin data (categories and current price)
     headers = {"X-CG-PRO-API-KEY": API_KEY}
     response = requests.get(API_URL.format(coin_id), headers=headers)
@@ -228,18 +233,18 @@ async def calculate_pnl(swaps_data):
         logger.info(f"Total PnL calculated: ${total_pnl:.2f}")
 
         # 8. Find the highest and lowest pairwise PnLs
-        best_trade = max(pairwise_pnls.items(), key=lambda x: x[1], default=(None, None))
-        worst_trade = min(pairwise_pnls.items(), key=lambda x: x[1], default=(None, None))
+        best_trade = max(pairwise_pnls, key=pairwise_pnls.get, default=None) if pairwise_pnls else None
+        worst_trade = min(pairwise_pnls, key=pairwise_pnls.get, default=None) if pairwise_pnls else None
 
         return {
-            "error": "; ".join(errors) if errors else None,
             "total_pnl": total_pnl,
             "token_pnls": dict(token_pnls),
             "pairwise_pnls": dict(pairwise_pnls),
-            "best_trade": best_trade[0],
-            "worst_trade": worst_trade[0],
-            "best_trade_pnl": best_trade[1],
-            "worst_trade_pnl": worst_trade[1],
+            "best_trade": best_trade,
+            "worst_trade": worst_trade,
+            "best_trade_pnl": pairwise_pnls.get(best_trade, None),
+            "worst_trade_pnl": pairwise_pnls.get(worst_trade, None),
+            "errors": errors if errors else None,
         }
 
     except Exception as e:
