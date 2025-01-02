@@ -222,7 +222,7 @@ class Web3WrappedTwitterBot:
             logger.debug(f"Analysis received: {analysis[:100]}...")
 
             # Take first 280 characters only
-            response_text = analysis[:280]
+            # response_text = analysis[:280]
             logger.info("Making API request (create_tweet - analysis response)")
             try:
                 response = self.client.create_tweet(
