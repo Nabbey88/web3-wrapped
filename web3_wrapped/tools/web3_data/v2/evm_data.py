@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 
@@ -82,7 +82,12 @@ def fetch_swaps_evm(wallet_address):
     Raises:
         requests.exceptions.RequestException: If API request fails
     """
-    url = f"{EVM_BASE_URL}/{wallet_address}/swaps?chain=base&fromDate=1704067200&order=DESC"
+    # Calculate timestamps for 6 months ago from now
+    now = datetime.now()
+    six_months_ago = now - timedelta(days=180)
+    from_timestamp = int(six_months_ago.timestamp())
+
+    url = f"{EVM_BASE_URL}/{wallet_address}/swaps?chain=base&fromDate={from_timestamp}&order=DESC"
     swaps = []
     cursor = None
 
@@ -102,6 +107,9 @@ def fetch_swaps_evm(wallet_address):
             logger.debug(f"Added {len(data.get('result', []))} swaps to the list")
 
             cursor = data.get("cursor")
+            if len(swaps) > 500:
+                logger.info(f"Found {len(swaps)} swaps, breaking")
+                break
             if not cursor:
                 logger.debug("No more pages to fetch")
                 break

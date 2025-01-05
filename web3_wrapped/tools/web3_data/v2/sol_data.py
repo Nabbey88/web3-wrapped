@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 
@@ -101,7 +101,12 @@ def fetch_swaps_solana(wallet_address):
     Raises:
         requests.exceptions.RequestException: If API request fails
     """
-    url = f"{SOLANA_BASE_URL}/{wallet_address}/swaps?fromDate=1704067200&order=DESC"
+    # Calculate timestamps for 6 months ago from now
+    now = datetime.now()
+    six_months_ago = now - timedelta(days=180)
+    from_timestamp = int(six_months_ago.timestamp())
+
+    url = f"{SOLANA_BASE_URL}/{wallet_address}/swaps?fromDate={from_timestamp}&order=DESC"
     swaps = []
     cursor = None
 
@@ -117,37 +122,11 @@ def fetch_swaps_solana(wallet_address):
             data = response.json()
 
             logger.debug(f"Received swap data: {data}")
-            new_swaps = data.get("result", [])
-
-            # Filter only essential fields
-            filtered_swaps = []
-            for swap in new_swaps:
-                filtered_swap = {
-                    "pairLabel": swap.get("pairLabel", ""),
-                    "baseToken": swap.get("baseToken", ""),
-                    "quoteToken": swap.get("quoteToken", ""),
-                    "bought": {
-                        "name": swap.get("bought", {}).get("name", ""),
-                        "amount": swap.get("bought", {}).get("amount", 0),
-                        "address": swap.get("bought", {}).get("address", ""),
-                    },
-                    "sold": {
-                        "name": swap.get("sold", {}).get("name", ""),
-                        "amount": swap.get("sold", {}).get("amount", 0),
-                        "address": swap.get("sold", {}).get("address", ""),
-                    },
-                    "exchangeName": swap.get("exchangeName", ""),
-                    "transactionType": (
-                        "buy" if swap.get("baseToken") == swap.get("bought", {}).get("address") else "sell"
-                    ),
-                }
-                filtered_swaps.append(filtered_swap)
-
-            swaps.extend(filtered_swaps)
-            logger.info(f"Added {len(filtered_swaps)} swaps to the list")
+            swaps.extend(data.get("result", []))
+            logger.debug(f"Added {len(data.get('result', []))} swaps to the list")
 
             cursor = data.get("cursor")
-            if(len(swaps) > 500):
+            if len(swaps) > 500:
                 logger.info(f"Found {len(swaps)} swaps, breaking")
                 break
             if not cursor:
